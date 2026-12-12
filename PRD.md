@@ -147,21 +147,30 @@ The last hour goes to the two things that matter most to an owner: the mission, 
 
 | Item | Decision | Why |
 | --- | --- | --- |
-| Mission shown first on every stage | Do | It is the point of the product: more in-person time between neighbors |
-| Investment and payback panel | Do | Answers "how much do I invest, and when do I earn it back" from cited cost figures and adjustable assumptions |
+| Mission shown first on every stage, as a closable banner | Done | It is the point of the product: more in-person time between neighbors |
+| Investment and payback panel, closable, on every stage | Done | Answers "how much do I invest, and when do I earn it back" with an editable cost breakdown and a supply chain list |
+| Cited cost figures from Step 3 | Only if a fix takes under ten minutes | Two live runs returned no figures; the panel works without them on marked assumptions |
 | Shorter pages: headline numbers first, detail on click | Do | The live results are rich but too long to present |
 | Public URL on Streamlit Community Cloud | Only after the rehearsal | The laptop demo is the one that counts; a passcode protects live research |
 | Federal, state, local tags on permits | Cut | Small gain, and it needs another live run |
 | Foot-traffic heat map | Cut | Needs paid location data |
 | iOS app | Cut | Not possible today; the URL opens in a phone browser |
 
+**Mission banner**
+
+- Every stage opens with a banner that reads "Meet in person." followed by the goal of the chosen use case.
+- The owner can close it with ✕ and bring it back with "Show mission".
+
 **Investment and payback panel**
 
-- Step 3 now researches cited budget lines: one-time costs such as build-out, equipment, and fees, and monthly costs such as rent, staff, and supplies. It also looks up a typical spend per visit.
-- The owner adjusts customers per day, days open, and ingredient cost.
+- The panel sits on the right of every stage and can be closed with ✕ and reopened with one button. With the inputs sidebar and the mission banner, the page has three parts the owner can close as needed.
+- Four numbers stay at the top: to invest, earned back in, monthly profit, and in-person visits a month. The last one ties the money back to the mission.
+- The cost breakdown is an editable table grouped into build-out and equipment, permits and fees, rent, labor, ingredients and materials, utilities, advertising, and other. The owner can change any line and add named lines of their own.
+- A bar chart shows where the money goes each month.
+- A supply chain list shows where ingredients and equipment come from, using the suppliers researched in Step 3 and the supplier cost news from Step 4.
 - Application code computes monthly profit and the months needed to earn back the investment. Claude does not do the arithmetic.
-- The panel also shows in-person visits a month, which ties the money back to the mission.
-- The result is a simple estimate from cited figures and the owner's assumptions, not financial advice.
+- **Known gap:** Step 3 is meant to return cited cost figures, but in two live runs on December 12 it returned none. Until that is fixed, every cost line is a starting assumption, marked as such in the table, for the owner to replace.
+- The result is a simple estimate, not financial advice.
 
 **Schedule to submission**
 

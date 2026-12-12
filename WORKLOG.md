@@ -339,3 +339,37 @@ so each side knows the other's progress without asking.
   `budget.lines` has both one_time and monthly lines with real sources, and log the
   investment range and payback it shows. If the budget crowds out the checklist, raise
   MAX_TURNS. No new features after 12:30.
+
+## 2026-12-12 12:21 PT · Amy via Claude
+- Did: Amy's two page changes, page only. (A) The mission is a banner at the top of
+  every stage, "Meet in person." plus the use-case goal, closable with ✕ and restored
+  with "Show mission". (B) The investment and payback block moved out of stage 3 into a
+  closable panel on the right of every stage: four headline numbers (to invest, earned
+  back in, monthly profit, in-person visits a month), an editable cost table grouped by
+  build-out and equipment, permits and fees, rent, labor, ingredients and materials,
+  utilities, advertising and other (the owner can add named lines), a bar chart of
+  monthly costs, and a supply chain list drawn from stage 3's "Suppliers and equipment"
+  items and stage 4's supplier notes. PRD "Plan for the last hour" updated to match.
+  planner.py `_clean` now also accepts a budget sent as JSON text (defensive only).
+- Files: launch_app/app.py, launch_app/planner.py (`_clean`, checklist budget only),
+  PRD.md, WORKLOG.md
+- Status: partly working. In "Saved results" all four stages, closing and reopening the
+  panel, and closing and restoring the banner pass with Streamlit's AppTest, no errors;
+  not yet looked at in a browser. **The panel's cost figures are all starting
+  assumptions** (marked in the table; $209,000 to invest, 59 months to earn back at the
+  default sliders), because the saved checklist has no budget.
+- Next: Amy checks the layout in the browser and on the hosted URL, then rehearses.
+- For the other person: Long,
+  1. **Stage 3 does not return `budget`.** Two live runs of `checklist` for Ballard at
+     12:15 and 12:19 (122s and 98s, 22 and 20 Tavily calls) both submitted only `sections`
+     and `summary`; the raw `submit_result` input had no `budget` key at all, although
+     the schema requires it. Neither run was saved; cache/checklist.json is still your
+     11:44 run. If you have ten minutes: when `budget` is missing on submit, return a
+     tool error asking Claude to call `submit_result` again with it, then run stage 3
+     once and commit the cache. The page picks up `budget.lines` with no change: lines
+     are sorted into categories by words in `label` (rent, staff, utilit, marketing,
+     permit, suppl, build, equip), so labels with those words land in the right group.
+  2. Backend data the page would use if it existed, none of it blocking: a `category`
+     per budget line, and for each supplier the item, where it comes from and a link.
+  3. Slider demo is unchanged from your 11:46 note: Ballard wins by default, cost at 60
+     or more makes Columbia City the winner.

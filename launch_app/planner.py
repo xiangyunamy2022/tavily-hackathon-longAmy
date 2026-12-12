@@ -427,7 +427,20 @@ def _clean(step: str, result: dict, seen: set[str] | None = None) -> dict:
                 check_sources(value)
 
     if step == "checklist":
-        budget = result.get("budget") if isinstance(result.get("budget"), dict) else {}
+        budget = result.get("budget")
+        if isinstance(budget, str):  # the model sometimes sends the nested object as JSON text
+            try:
+                budget = json.loads(budget)
+            except ValueError:
+                budget = {}
+        if not isinstance(budget, dict):
+            budget = {}
+        if isinstance(budget.get("lines"), str):
+            try:
+                budget["lines"] = json.loads(budget["lines"])
+            except ValueError:
+                budget["lines"] = []
+        budget["lines"] = [line for line in budget.get("lines") or [] if isinstance(line, dict)]
         budget["lines"] = [
             line for line in budget.get("lines", [])
             if isinstance(line.get("low"), (int, float)) and isinstance(line.get("high"), (int, float))
