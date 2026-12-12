@@ -1,3 +1,58 @@
+# Third Place: local business launch planner
+
+Our Build Day project (track 2, Main Street), by Amy and Long. It guides someone opening a
+neighborhood café and bakery through four stages: find the customers, find a site, get a
+launch checklist, and expand. Tavily gathers live local evidence and Claude turns it into
+cited recommendations. The code is in [`launch_app/`](launch_app/); the plan is in
+[`PRD.md`](PRD.md) and progress is in [`WORKLOG.md`](WORKLOG.md).
+
+## Run the app
+
+Works in a Mac or Linux terminal.
+
+```bash
+# 1. Get the code (skip the clone if you already have the folder)
+git clone https://github.com/xiangyunamy2022/tavily-hackathon-longAmy.git
+cd tavily-hackathon-longAmy
+git checkout launch-app && git pull
+
+# 2. Install uv if it is missing, then the packages
+command -v uv || (curl -LsSf https://astral.sh/uv/install.sh | sh && export PATH="$HOME/.local/bin:$PATH")
+uv sync
+
+# 3. Start the front end
+uv run streamlit run launch_app/app.py
+```
+
+The page opens at http://localhost:8501. If Streamlit asks for an email, press Enter.
+On Windows, install uv with `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
+
+**Without API keys** the page runs in "Saved results" mode, replaying the last saved run of
+each stage (or made-up sample data where none exists). That is enough to click through all
+four stages.
+
+**For live research** create a `.env` file and paste in a Claude key and a Tavily key, then
+restart the app:
+
+```bash
+cp .env.example .env    # then fill in ANTHROPIC_API_KEY and TAVILY_API_KEY
+```
+
+Never commit `.env` or paste keys into a chat. One working Claude key per team is enough.
+
+**To test the backend alone**, without the page:
+
+```bash
+uv run launch_app/planner.py customer    # or: site | checklist | expand
+```
+
+More detail: [`launch_app/README.md`](launch_app/README.md) and
+[`launch_app/DATA_CONTRACT.md`](launch_app/DATA_CONTRACT.md).
+
+---
+
+_Everything below is the original starter README._
+
 # Tavily Agent Starter
 
 A minimal starter repo for building AI agents with live web access via [Tavily](https://tavily.com).

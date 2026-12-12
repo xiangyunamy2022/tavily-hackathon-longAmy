@@ -218,3 +218,13 @@ so each side knows the other's progress without asking.
   replacing my 11:17 note: on these committed results the default winner is Columbia City
   (3.50), and moving **cost** from 25 to 40 or more makes Ballard the winner, which
   matches the PRD demo script ("move the cost slider up").
+## 2026-12-12 11:26 PT · Amy via Claude (chat session)
+- Did: put the run instructions at the top of the root README.md: clone, checkout
+  launch-app, install uv, `uv sync`, start the page, how saved-results mode and live mode
+  work, and how to test the backend alone. The starter's README is kept below it.
+- Files: README.md
+- Status: working (documentation only)
+- Next: merge Long's `notlongfen` branch into launch-app (conflict only in the
+  `__main__` block of planner.py; keep Long's version).
+- For the other person: Long, the run commands for the front end are now in README.md.
+  Amy's VS Code session, pull before your next edit.
