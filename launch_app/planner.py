@@ -17,6 +17,7 @@ import json
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
 from anthropic import Anthropic
@@ -27,6 +28,14 @@ from scoring import CRITERIA
 MODEL = os.getenv("LAUNCH_APP_MODEL", "claude-sonnet-5-5")
 MAX_TURNS = 8  # research turns; the last one is reserved for submitting the result
 MAX_PAGE_CHARS = 6000  # per extracted page, to keep requests small and fast
+OFFICIAL_DOMAINS = ["seattle.gov", "kingcounty.gov", "wa.gov"]  # permit and zoning searches
+_OFFICIAL_WORDS = ("permit", "zoning", "license", "licence", "code")
+
+
+def _norm(url: str) -> str:
+    """Compare URLs loosely: drop the fragment, trailing slash and http/https difference."""
+    url = (url or "").strip().split("#")[0].rstrip("/")
+    return url.split("://", 1)[-1].lower().removeprefix("www.")
 
 # Use case -> what the owner is trying to achieve. Shown in the page and given to Claude.
 USE_CASES = {
@@ -245,12 +254,14 @@ City: {city}
 Use tavily_search and tavily_extract to gather current evidence, then call submit_result once.
 
 Rules:
-- Every score and finding must rest on a page you retrieved. Put that page's URL in `source`.
+- Every score and finding must rest on a page you retrieved. Put that page's URL in `source`:
+  the one page the reason's facts and figures come from, and about the place being scored.
+  If the facts come from several pages, cite the one that best supports the reason.
 - Never invent figures, addresses, business names or URLs.
 - If you found no evidence for something, say so: for a score use 3 with evidence=false and
   source=''; for a finding, leave it out.
-- For permits and zoning, restrict searches to the official city, county and state sites
-  with include_domains.
+- For permits and zoning, restrict searches to official sites with
+  include_domains={official_domains}.
 - You have at most {turns} research turns, so issue several searches in one turn.
 - Write for a first-time owner: plain words, one sentence per reason.
 
@@ -292,7 +303,8 @@ STEP_TASKS = {
         "Stage 4, expand to more sites. The first site is in {neighborhood}. What worked "
         "there:\n{profile}\n\nPick three other neighborhoods in {city} that resemble it and "
         "may have thinner competition (not any of: {neighborhoods}), and score each on all "
-        "four criteria. Advise what to share across sites, such as central production and "
+        "four criteria; start each demand reason with why it resembles the first site. "
+        "Advise what to share across sites, such as central production and "
         "pooled ordering. Add current cost news for this business's main supplies."
     ),
 }
@@ -300,36 +312,52 @@ STEP_TASKS = {
 # ---------------------------------------------------------------- loop
 
 
-def _run_tool(tavily: TavilyClient, name: str, args: dict) -> dict:
-    """Call Tavily and keep only what Claude needs, so requests stay small."""
+def _run_tool(tavily: TavilyClient, name: str, args: dict, seen: set[str]) -> dict:
+    """Call Tavily and keep only what Claude needs, so requests stay small.
+
+    Every URL Tavily returns is added to `seen`; only those may be cited.
+    """
     if name == "tavily_search":
         kwargs: dict = {"query": args["query"], "search_depth": "advanced", "max_results": 5}
         for key in ("time_range", "include_domains"):
             if args.get(key):
                 kwargs[key] = args[key]
+        if "include_domains" not in kwargs and any(
+            w in args["query"].lower() for w in _OFFICIAL_WORDS
+        ):
+            kwargs["include_domains"] = OFFICIAL_DOMAINS
         found = tavily.search(**kwargs)
-        return {
-            "results": [
-                {"title": r.get("title"), "url": r.get("url"), "content": r.get("content")}
-                for r in found.get("results", [])
-            ]
-        }
-    if name == "tavily_extract":
+        results = [
+            {"title": r.get("title"), "url": r.get("url"), "content": r.get("content")}
+            for r in found.get("results", [])
+        ]
+    elif name == "tavily_extract":
         urls = args["urls"]
         urls = [urls] if isinstance(urls, str) else urls[:5]
         found = tavily.extract(urls=urls)
-        return {
-            "results": [
-                {"url": r.get("url"), "content": (r.get("raw_content") or "")[:MAX_PAGE_CHARS]}
-                for r in found.get("results", [])
-            ],
-            "failed": [f.get("url") for f in found.get("failed_results", [])],
-        }
-    return {"error": f"Unknown tool: {name}"}
+        results = [
+            {"url": r.get("url"), "content": (r.get("raw_content") or "")[:MAX_PAGE_CHARS]}
+            for r in found.get("results", [])
+        ]
+    else:
+        return {"error": f"Unknown tool: {name}"}
+    seen.update(_norm(r["url"]) for r in results if r.get("url"))
+    output: dict = {"results": results}
+    if name == "tavily_extract":
+        output["failed"] = [f.get("url") for f in found.get("failed_results", [])]
+    return output
 
 
-def _clean(step: str, result: dict) -> dict:
-    """Fill gaps so the page never crashes on a missing field."""
+def _clean(step: str, result: dict, seen: set[str] | None = None) -> dict:
+    """Fill gaps so the page never crashes, and drop sources Tavily never returned.
+
+    With `seen` given, any source not among the URLs Tavily returned is removed, and the
+    score it backed becomes "no evidence found" (3). A score without evidence is always 3.
+    """
+
+    def real(url: str) -> str:
+        return url if url and (seen is None or _norm(url) in seen) else ""
+
     for key, spec in RESULT_SCHEMAS[step]["properties"].items():
         result.setdefault(key, [] if spec["type"] == "array" else "")
     for cand in result.get("candidates", []):
@@ -341,10 +369,24 @@ def _clean(step: str, result: dict) -> dict:
             s = scores.setdefault(c, {})
             if not isinstance(s.get("score"), int):
                 s.update(score=3, evidence=False)
-            s["score"] = max(1, min(5, s["score"]))
             s.setdefault("reason", "No evidence found.")
-            s.setdefault("source", "")
-            s.setdefault("evidence", bool(s["source"]))
+            s["source"] = real(s.get("source", ""))
+            s["evidence"] = bool(s.get("evidence", True) and s["source"])
+            s["score"] = max(1, min(5, s["score"])) if s["evidence"] else 3
+            s["source"] = s["source"] if s["evidence"] else ""
+            if not s["evidence"] and not s["reason"].startswith("No evidence"):
+                s["reason"] = f"No evidence found. {s['reason']}"
+    def check_sources(node) -> None:  # every other `source`, at any depth (personas, sections…)
+        if isinstance(node, dict):
+            if isinstance(node.get("source"), str):
+                node["source"] = real(node["source"])
+            for value in node.values():
+                check_sources(value)
+        elif isinstance(node, list):
+            for value in node:
+                check_sources(value)
+
+    check_sources(result)
     if step == "customer" and not isinstance(result["concept_fit"], dict):
         result["concept_fit"] = {"score": 3, "reason": "No evidence found."}
     return result
@@ -373,6 +415,7 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
     system = SYSTEM.format(
         today=time.strftime("%Y-%m-%d"),
         turns=MAX_TURNS - 1,
+        official_domains=json.dumps(OFFICIAL_DOMAINS),
         criteria="\n".join(f"- {name}: {desc}" for name, desc in CRITERIA.items()),
         **fields,
     )
@@ -383,6 +426,7 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
     }
     messages: list = [{"role": "user", "content": STEP_TASKS[step].format(**fields)}]
     log: list = []
+    seen: set[str] = set()  # every URL Tavily returned; the only ones that may be cited
 
     for turn in range(MAX_TURNS):
         last = turn == MAX_TURNS - 1
@@ -399,7 +443,7 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
 
         for block in tool_uses:
             if block.name == "submit_result":
-                result = _clean(step, dict(block.input))
+                result = _clean(step, dict(block.input), seen)
                 result["meta"] = {
                     "step": step,
                     "inputs": inputs,
@@ -413,15 +457,23 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
             messages.append({"role": "user", "content": "Now call submit_result."})
             continue
 
-        tool_results = []
-        for block in tool_uses:
+        for block in tool_uses:  # progress messages stay on the main thread (Streamlit needs that)
             detail = block.input.get("query") or ", ".join(block.input.get("urls", []))
             say(f"{block.name.replace('tavily_', '')}: {detail}")
             log.append({"tool": block.name, "input": block.input})
+
+        def call(block) -> tuple[dict, set[str], bool]:
+            found: set[str] = set()
             try:
-                output, failed = _run_tool(tavily, block.name, block.input), False
+                return _run_tool(tavily, block.name, block.input, found), found, False
             except Exception as exc:  # one failed search should not end the run
-                output, failed = {"error": str(exc)}, True
+                return {"error": str(exc)}, found, True
+
+        with ThreadPoolExecutor(max_workers=8) as pool:  # Claude's searches run in parallel
+            outcomes = list(pool.map(call, tool_uses))
+        tool_results = []
+        for block, (output, found, failed) in zip(tool_uses, outcomes):
+            seen.update(found)
             tool_results.append(
                 {
                     "type": "tool_result",
@@ -443,11 +495,53 @@ DEMO_INPUTS = {
     "neighborhood": "Capitol Hill",
 }
 
+def profile_text(customer: dict) -> str:
+    """Condense a `customer` result into the profile that `site` and `expand` build on."""
+    customer = customer or {}
+    fit = customer.get("concept_fit") or {}
+    lines = [
+        customer.get("summary", ""),
+        *(f"Customer: {c}" for c in customer.get("customers", [])),
+        *(
+            f"{p.get('label', '')}: {p.get('who', '')} Wants: {p.get('wants', '')}"
+            for p in customer.get("personas", [])
+        ),
+        *(f"Gap competitors leave: {g.get('text', '')}" for g in customer.get("competitor_gaps", [])),
+        f"Best concept: {customer.get('suggested_concept', '')} (fit {fit.get('score', '?')}/5)",
+    ]
+    return "\n".join(line for line in lines if line.strip())
+
+
 if __name__ == "__main__":
+    # uv run launch_app/planner.py [customer|site|checklist|expand|all] [--save]
+    # --save writes launch_app/cache/<step>.json, the file the page replays in "Saved results".
     from pathlib import Path
 
     from dotenv import load_dotenv
 
-    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-    which = sys.argv[1] if len(sys.argv) > 1 else "site"
-    print(json.dumps(run_step(which, DEMO_INPUTS, on_event=print), indent=2))
+    from scoring import rank
+
+    here = Path(__file__).resolve().parent
+    load_dotenv(here.parent / ".env")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    save = "--save" in sys.argv
+    which = args[0] if args else "site"
+    steps = list(STEP_TASKS) if which == "all" else [which]  # picks up new steps automatically
+
+    inputs = dict(DEMO_INPUTS)
+    for step in steps:
+        started = time.time()
+        result = run_step(step, inputs, on_event=print)
+        print(json.dumps(result, indent=2))
+        missing = sum(
+            not s["evidence"] for c in result.get("candidates", []) for s in c["scores"].values()
+        )
+        print(f"\n[{step}] {time.time() - started:.0f}s, {len(result['meta']['searches'])} "
+              f"Tavily calls, {missing} scores with no evidence\n")
+        if save:
+            (here / "cache").mkdir(exist_ok=True)
+            (here / "cache" / f"{step}.json").write_text(json.dumps(result, indent=2))
+        if step == "site" and result["candidates"]:  # carry the top site forward
+            inputs["neighborhood"] = rank(result["candidates"])[0]["name"]
+        if step == "customer":
+            inputs["profile"] = profile_text(result)

@@ -5,8 +5,11 @@ from __future__ import annotations
 CRITERIA = {
     "demand": "Foot traffic and customer fit",
     "competition": "Room in the market (5 = little direct competition)",
-    "cost": "Affordability of rent and supplies (5 = cheap)",
-    "feasibility": "Ease of zoning and permits (5 = easy)",
+    "cost": "Commercial rent level in this neighborhood (5 = cheap)",
+    "feasibility": (
+        "Ease of opening here: commercial zoning and storefront availability "
+        "in this neighborhood (5 = easy)"
+    ),
 }
 DEFAULT_WEIGHTS = {"demand": 35, "competition": 25, "cost": 25, "feasibility": 15}
 

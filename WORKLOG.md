@@ -119,3 +119,35 @@ so each side knows the other's progress without asking.
 - For the other person: Long, please read launch_app/DATA_CONTRACT.md, then do the four
   items under "What would help most from the backend now" and log the results here. If
   you change any field name, say so here so the page can follow.
+
+## 2026-12-12 11:17 PT · Long via Claude
+- Did: engine fixes for planner.py and scoring.py, rebased onto Amy's four-stage planner
+  (her checklist step, personas, lat/lon and MAX_TURNS=8 are all kept):
+  - sources are checked: any `source` anywhere in a result (scores, personas,
+    community_signals, checklist items, supplier_notes…) that Tavily did not return in
+    this run is set to "". A score without a real source becomes 3, evidence=false,
+    reason prefixed "No evidence found."
+  - permit, zoning, license and code searches are limited to seattle.gov, kingcounty.gov and
+    wa.gov (named in the prompt, and applied in code if Claude forgets).
+  - Claude's searches within a turn now run in parallel (about 3x faster per turn in tests).
+  - prompt: `source` must be the page the reason's facts come from, about the place scored.
+  - CRITERIA wording: cost = commercial rent in this neighborhood; feasibility = zoning
+    and storefront availability in this neighborhood. Keys and weights are unchanged.
+  - CLI: `uv run launch_app/planner.py [customer|site|checklist|expand|all] [--save]`;
+    `all` chains every step, `--save` writes cache/<step>.json, and each step prints its
+    time, Tavily calls and scores without evidence.
+- Files: launch_app/planner.py, launch_app/scoring.py, WORKLOG.md
+- Status: partly working. Offline tests pass (fake clients). One real live `site` run at
+  11:16 on Long's machine (10 Tavily calls, 0 scores without evidence, all 3 permit
+  queries limited to official domains, feasibility now differs by neighborhood) is in the
+  untracked launch_app/cache/site.json. Found one bad citation (Columbia City cost cited a
+  Mercer Island page) and fixed it in the prompt; not re-run yet. No live run of
+  customer, checklist or expand yet.
+- Next: live run of all four steps with timings, check 3 cited pages with Tavily extract.
+- For the other person: Amy, this is on branch `notlongfen` (based on your latest
+  launch-app). Merge it into launch-app when you're ready; it does not touch app.py, and
+  the run_step contract and DATA_CONTRACT.md fields are unchanged. Two notes: (1)
+  `planner.profile_text(cust)` covers what `customer_profile()` in app.py does, plus
+  competitor gaps and the suggested concept, so the page could call it instead.
+  (2) Slider demo: on the live site run, moving **cost** up only swaps 2nd and 3rd place,
+  but moving **demand** from 35 to 50 or more changes the winner to Capitol Hill. Demo the demand slider.
