@@ -259,3 +259,18 @@ so each side knows the other's progress without asking.
      re-run all four chained (`planner.py all`) and recheck item 1, because a new site
      run can change which slider flips the ranking.
   3. Please do not replace the cache files again before the demo without logging it.
+## 2026-12-12 11:36 PT · Amy via Claude (chat session)
+- Did: (1) Amy's VS Code session had already merged Long's `notlongfen` into `launch-app`
+  at 11:35, so this sits on top of that merge. (2) Prepared the
+  page for a hosted URL on Streamlit Community Cloud: keys are read from the host's
+  secrets when there is no `.env`, and an optional `LIVE_PASSCODE` secret locks "Live
+  research" behind a passcode so only the team and judges can spend API credits. With a
+  passcode set, the page opens in "Saved results".
+- Files: launch_app/app.py, WORKLOG.md
+- Status: working locally. In "Saved results" all four stages show Long's live results
+  with no errors (tested on Long's 11:27 results, before the 11:35 click-through replaced
+  them). The
+  passcode lock is tested. **The hosted deployment itself has not been done or tested yet.**
+- Next: Amy deploys from share.streamlit.io (branch launch-app, file launch_app/app.py).
+- For the other person: Long, launch-app is now the one branch to use; please pull it and
+  push there (or keep merging it into notlongfen). Amy's VS Code session: git pull first.
