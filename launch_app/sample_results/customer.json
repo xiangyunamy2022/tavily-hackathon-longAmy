@@ -1,0 +1,27 @@
+{
+  "customers": [
+    "Sample group: nearby office workers",
+    "Sample group: students"
+  ],
+  "traffic_drivers": [
+    {
+      "text": "Sample: a transit stop would be named here.",
+      "source": "https://example.com/sample"
+    }
+  ],
+  "competitor_gaps": [
+    {
+      "text": "Sample: a gap from reviews would be named here.",
+      "source": "https://example.com/sample"
+    }
+  ],
+  "concept_fit": {
+    "score": 4,
+    "reason": "Sample reason for the fit score."
+  },
+  "suggested_concept": "Sample concept",
+  "summary": "Sample summary. A real run describes the likely customer.",
+  "meta": {
+    "sample": true
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "candidates": [
+    {
+      "name": "Sample neighborhood D",
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Sample reason: placeholder demand note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "competition": {
+          "score": 4,
+          "reason": "Sample reason: placeholder competition note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "cost": {
+          "score": 3,
+          "reason": "Sample reason: placeholder cost note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "Sample reason: placeholder permit note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Sample neighborhood E",
+      "scores": {
+        "demand": {
+          "score": 3,
+          "reason": "Sample reason: placeholder demand note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "competition": {
+          "score": 3,
+          "reason": "Sample reason: placeholder competition note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "cost": {
+          "score": 4,
+          "reason": "Sample reason: placeholder cost note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "Sample reason: placeholder permit note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Sample neighborhood F",
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Sample reason: placeholder demand note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "competition": {
+          "score": 2,
+          "reason": "Sample reason: placeholder competition note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "cost": {
+          "score": 2,
+          "reason": "Sample reason: placeholder cost note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 3,
+          "reason": "Sample reason: placeholder permit note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        }
+      }
+    }
+  ],
+  "centralize": [
+    "Sample: bake centrally and deliver each morning",
+    "Sample: pool orders across sites"
+  ],
+  "supplier_notes": [
+    {
+      "text": "Sample: an ingredient price note would appear here.",
+      "source": "https://example.com/sample"
+    }
+  ],
+  "summary": "Sample summary. A real run recommends where to open next.",
+  "meta": {
+    "sample": true
+  }
+}

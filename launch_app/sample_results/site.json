@@ -1,0 +1,105 @@
+{
+  "candidates": [
+    {
+      "name": "Sample neighborhood A",
+      "scores": {
+        "demand": {
+          "score": 5,
+          "reason": "Sample reason: placeholder demand note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "competition": {
+          "score": 2,
+          "reason": "Sample reason: placeholder competition note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "cost": {
+          "score": 2,
+          "reason": "Sample reason: placeholder cost note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "Sample reason: placeholder permit note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Sample neighborhood B",
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Sample reason: placeholder demand note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "competition": {
+          "score": 3,
+          "reason": "Sample reason: placeholder competition note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "cost": {
+          "score": 3,
+          "reason": "Sample reason: placeholder cost note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "Sample reason: placeholder permit note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Sample neighborhood C",
+      "scores": {
+        "demand": {
+          "score": 3,
+          "reason": "Sample reason: placeholder demand note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "competition": {
+          "score": 4,
+          "reason": "Sample reason: placeholder competition note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        },
+        "cost": {
+          "score": 3,
+          "reason": "No evidence found.",
+          "source": "",
+          "evidence": false
+        },
+        "feasibility": {
+          "score": 3,
+          "reason": "Sample reason: placeholder permit note.",
+          "source": "https://example.com/sample",
+          "evidence": true
+        }
+      }
+    }
+  ],
+  "permits": [
+    {
+      "text": "Sample: a business license would be listed here.",
+      "source": "https://example.com/sample"
+    },
+    {
+      "text": "Sample: a food permit would be listed here.",
+      "source": "https://example.com/sample"
+    }
+  ],
+  "summary": "Sample summary. A real run explains what separates the neighborhoods.",
+  "meta": {
+    "sample": true
+  }
+}
