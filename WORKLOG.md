@@ -373,3 +373,21 @@ so each side knows the other's progress without asking.
      per budget line, and for each supplier the item, where it comes from and a link.
   3. Slider demo is unchanged from your 11:46 note: Ballard wins by default, cost at 60
      or more makes Columbia City the winner.
+
+## 2026-12-12 12:30 PT · Amy via Claude
+- Did: made the investment and payback panel shorter and more visual, at Amy's request.
+  Only the four headline numbers and the "Customers per day" slider show at first. Three
+  collapsed sections hold the rest: "Your assumptions" (spend per visit, days open,
+  ingredient share), "Where the money goes" (one colored bar per cost category with an
+  icon, for opening costs and for monthly costs, in place of the spreadsheet table), and
+  "Supply chain: where it comes from" (one card per supplier). Costs are edited in an
+  "Edit costs or add your own" pop-up, which also takes a named line of the owner's own.
+  Edits and slider settings are now kept when the panel is closed and reopened.
+- Files: launch_app/app.py, WORKLOG.md
+- Status: working in "Saved results" with Streamlit's AppTest: all four stages, editing a
+  cost, adding a named cost, changing customers per day, and close and reopen keeping the
+  edits, with no errors. Not yet looked at in a browser. Cost figures are still all
+  starting assumptions (see the 12:21 entry).
+- Next: Amy checks it in the browser and on the hosted URL. No more features.
+- For the other person: Long, backend data the page still needs is unchanged from the
+  12:21 entry: stage 3 returns no `budget`. Nothing else is needed.

@@ -14,7 +14,6 @@ import os
 import re
 from pathlib import Path
 
-import pandas as pd
 import pydeck as pdk
 import streamlit as st
 from dotenv import load_dotenv
@@ -245,7 +244,6 @@ DEFAULT_COSTS = [
     ("Advertising", "Community events and local ads", "Monthly", 800),
     ("Other", "Insurance and software", "Monthly", 700),
 ]
-ASSUMED = "starting assumption"
 
 
 def saved(step: str) -> dict:
@@ -259,6 +257,21 @@ def saved(step: str) -> dict:
     return {}
 
 
+CATEGORY_LOOK = {  # icon and bar color per cost category
+    "Build-out and equipment": ("🛠️", "#E4572E"),
+    "Permits and fees": ("📋", "#8E6C8A"),
+    "Rent": ("🏠", "#2E86AB"),
+    "Labor": ("👥", "#F2A541"),
+    "Ingredients and materials": ("🥐", "#76B041"),
+    "Utilities": ("💡", "#17BEBB"),
+    "Advertising": ("📣", "#D7263D"),
+    "Other": ("➕", "#7D8597"),
+}
+SUPPLY_ICONS = [("☕", ("coffee", "bean", "roast")), ("🌾", ("flour", "grain", "farm", "wheat")),
+                ("🥛", ("milk", "dairy")), ("📦", ("packag", "cup", "bulk", "grocer")),
+                ("🧊", ("refriger", "oven", "equipment", "espresso machine"))]
+
+
 def cost_rows(budget: dict) -> list[dict]:
     """Researched cost lines sorted into categories, plus assumptions for what is missing."""
     rows = []
@@ -266,25 +279,67 @@ def cost_rows(budget: dict) -> list[dict]:
         label = line["label"].lower()
         category = next((c for c, words in CATEGORY_WORDS if any(w in label for w in words)), "Other")
         rows.append({
-            "Category": category,
-            "Item": line["label"],
-            "When": "One-time" if line["kind"] == "one_time" else "Monthly",
-            "Amount ($)": round((line["low"] + line["high"]) / 2),
-            "Source": line.get("source") or "no source found",
+            "category": category,
+            "item": line["label"],
+            "when": "One-time" if line["kind"] == "one_time" else "Monthly",
+            "amount": round((line["low"] + line["high"]) / 2),
+            "source": line.get("source", ""),
+            "assumed": False,
         })
-    covered = {(r["Category"], r["When"]) for r in rows}
+    covered = {(r["category"], r["when"]) for r in rows}
     for category, item, when, amount in DEFAULT_COSTS:
         if (category, when) not in covered:
-            rows.append({"Category": category, "Item": item, "When": when,
-                         "Amount ($)": amount, "Source": ASSUMED})
+            rows.append({"category": category, "item": item, "when": when, "amount": amount,
+                         "source": "", "assumed": True})
     order = {c: i for i, c in enumerate(COST_CATEGORIES)}
-    return sorted(rows, key=lambda r: (r["When"] != "One-time", order[r["Category"]]))
+    return sorted(rows, key=lambda r: (r["when"] != "One-time", order[r["category"]]))
+
+
+def cost_bars(title: str, rows: list[dict]) -> None:
+    """One colored bar per category, longest first, with the lines that make it up."""
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        if row["amount"] > 0:
+            groups.setdefault(row["category"], []).append(row)
+    totals = {c: sum(r["amount"] for r in lines) for c, lines in groups.items()}
+    top = max(totals.values(), default=0) or 1
+    parts = [
+        f'<div style="display:flex;justify-content:space-between;font-weight:700;'
+        f'margin:6px 0 8px"><span>{title}</span><span>{money(sum(totals.values()))}</span></div>'
+    ]
+    for category in sorted(totals, key=totals.get, reverse=True):
+        icon, color = CATEGORY_LOOK[category]
+        detail = " · ".join(
+            f"{html.escape(r['item'])} {money(r['amount'])}"
+            + (" <i>(assumption)</i>" if r.get("assumed") else "")
+            for r in groups[category]
+        )
+        parts.append(
+            f'<div style="margin-bottom:10px">'
+            f'<div style="display:flex;justify-content:space-between">'
+            f'<span>{icon} {category}</span><b>{money(totals[category])}</b></div>'
+            f'<div style="background:rgba(128,128,128,0.18);border-radius:6px;height:10px;margin:3px 0">'
+            f'<div style="width:{max(2, 100 * totals[category] / top):.0f}%;height:10px;'
+            f'border-radius:6px;background:{color}"></div></div>'
+            f'<div style="font-size:0.78rem;opacity:0.7">{detail}</div></div>'
+        )
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
+
+def kept(name: str, default):
+    """A panel setting that survives closing and reopening the panel."""
+    return state.setdefault("money", {}).setdefault(name, default)
 
 
 def money_panel() -> None:
-    """The investment and payback panel: headline numbers, an editable cost breakdown, supply chain."""
+    """Investment and payback: four numbers on top, everything else one click away."""
     plan = saved("checklist")
     budget = plan.get("budget", {}) if isinstance(plan.get("budget"), dict) else {}
+    stamp = plan.get("meta", {}).get("generated_at", "")
+    if state.get("costs_for") != stamp:  # a new stage 3 result: start again from its figures
+        state["costs"], state["costs_for"] = cost_rows(budget), stamp
+    costs, settings = state["costs"], state.setdefault("money", {})
+
     title, close = st.columns([6, 1], vertical_alignment="center")
     title.subheader("Investment and payback")
     if close.button("✕", key="close-money", help="Close this panel"):
@@ -292,34 +347,19 @@ def money_panel() -> None:
         st.rerun()
     numbers = st.container()  # filled below, once the inputs have been read
 
-    customers = st.slider("Customers per day", 20, 600, 220, step=10)
-    a, b = st.columns(2)
-    spend = a.number_input("Spend per visit ($)", 1.0, 100.0,
-                           float(budget.get("average_spend") or 9.0), step=0.5)
-    days = b.number_input("Days open a month", 20, 31, 26)
-    goods = st.slider("Ingredients and materials (% of sales)", 15, 50, 30)
+    settings["customers"] = st.slider("Customers per day", 20, 600, kept("customers", 220), step=10)
+    with st.expander("Your assumptions"):
+        settings["spend"] = st.number_input(
+            "Spend per visit ($)", 1.0, 100.0,
+            kept("spend", float(budget.get("average_spend") or 9.0)), step=0.5)
+        settings["days"] = st.slider("Days open a month", 20, 31, kept("days", 26))
+        settings["goods"] = st.slider("Ingredients and materials (% of sales)", 15, 50, kept("goods", 30))
 
-    with st.expander("Cost breakdown: edit any line, or add your own", expanded=True):
-        costs = st.data_editor(
-            pd.DataFrame(cost_rows(budget)),
-            num_rows="dynamic",
-            hide_index=True,
-            key="cost-table",
-            column_config={
-                "Category": st.column_config.SelectboxColumn(options=COST_CATEGORIES, required=True),
-                "When": st.column_config.SelectboxColumn(options=["One-time", "Monthly"], required=True),
-                "Amount ($)": st.column_config.NumberColumn(min_value=0, step=100, format="$%d"),
-                "Source": st.column_config.TextColumn(disabled=True),
-            },
-        )
-        st.caption(
-            f"Lines marked '{ASSUMED}' are placeholders, not research: replace them with your "
-            "own quotes. Use the + row to name your own cost."
-        )
-    costs["Amount ($)"] = pd.to_numeric(costs["Amount ($)"], errors="coerce").fillna(0)
-    investment = float(costs.loc[costs["When"] == "One-time", "Amount ($)"].sum())
-    monthly = costs[costs["When"] == "Monthly"]
-    result = payback(investment, customers, spend, days, goods, float(monthly["Amount ($)"].sum()))
+    investment = sum(r["amount"] for r in costs if r["when"] == "One-time")
+    fixed = sum(r["amount"] for r in costs if r["when"] == "Monthly")
+    result = payback(investment, settings["customers"], settings["spend"], settings["days"],
+                     settings["goods"], fixed)
+    ingredients = result["revenue"] * settings["goods"] / 100
 
     with numbers:
         m1, m2 = st.columns(2)
@@ -333,13 +373,34 @@ def money_panel() -> None:
         m3.metric("Monthly profit", money(result["profit"]))
         m4.metric("In-person visits a month", f"{result['visits']:,.0f}")
 
-    st.markdown("**Where the money goes each month**")
-    by_category = monthly.groupby("Category")["Amount ($)"].sum()
-    by_category["Ingredients and materials"] = (
-        by_category.get("Ingredients and materials", 0) + result["revenue"] * goods / 100
-    )
-    st.bar_chart(by_category.sort_values(ascending=False), horizontal=True, height=230,
-                 x_label="$ a month", y_label="")
+    with st.expander(f"Where the money goes · {money(investment)} to open, "
+                     f"{money(fixed + ingredients)} a month"):
+        cost_bars("To open", [r for r in costs if r["when"] == "One-time"])
+        cost_bars("Every month", [r for r in costs if r["when"] == "Monthly"] + [{
+            "category": "Ingredients and materials", "amount": round(ingredients),
+            "item": f"{settings['goods']}% of sales",
+        }])
+        if any(r["assumed"] for r in costs):
+            st.caption("Lines marked (assumption) are placeholders, not research. Replace them with your own quotes.")
+        with st.popover("Edit costs or add your own", icon=":material/edit:", use_container_width=True):
+            for i, row in enumerate(costs):
+                row["amount"] = st.number_input(
+                    f"{CATEGORY_LOOK[row['category']][0]} {row['item']} ({row['when'].lower()})",
+                    0, 5_000_000, int(row["amount"]), step=500, key=f"cost-{stamp}-{i}")
+            with st.form("add-cost", clear_on_submit=True, border=False):
+                st.markdown("**Name your own cost**")
+                name = st.text_input("Name", placeholder="e.g. Board games and books")
+                c1, c2 = st.columns(2)
+                amount = c1.number_input("Amount ($)", 0, 5_000_000, 0, step=100)
+                when = c2.selectbox("When", ["Monthly", "One-time"])
+                category = st.selectbox("Category", COST_CATEGORIES, index=len(COST_CATEGORIES) - 1)
+                if st.form_submit_button("Add") and name.strip() and amount:
+                    costs.append({"category": category, "item": name.strip(), "when": when,
+                                  "amount": amount, "source": "", "assumed": False})
+                    st.rerun()
+        cited = [r for r in costs if r["source"]]
+        if cited:
+            st.markdown("Sources: " + ", ".join(f"[{r['item']}]({r['source']})" for r in cited))
 
     suppliers = [i for s in plan.get("sections", []) if "supplier" in s["stage"].lower()
                  for i in s["items"]]
@@ -347,7 +408,10 @@ def money_panel() -> None:
     if suppliers or news:
         with st.expander(f"Supply chain: where it comes from ({len(suppliers) + len(news)})"):
             for item in suppliers:
-                st.markdown(f"- {item['text']}{link(item.get('source', ''), 'general guidance')}")
+                text = item["text"].lower()
+                icon = next((i for i, words in SUPPLY_ICONS if any(w in text for w in words)), "🚚")
+                with st.container(border=True):
+                    st.markdown(f"{icon} {item['text']}{link(item.get('source', ''), 'general guidance')}")
             if news:
                 st.markdown("**Supplier cost news**")
                 for item in news:
