@@ -1,24 +1,24 @@
 {
-  "summary": "Opening in Ballard means passing a county health plan review before any construction, then getting city and state paperwork in order, and checking whether your block is in the Ballard Avenue Landmark District. Rent runs about $2.77 per square foot per month on average, and Seattle's 2027 minimum wage of $22.14 will drive your payroll. Ballard already has strong gathering events (the Sunday farmers market, Ballard Alliance festivals) and local roasters and mills to partner with. One Ballard cafe's reviewers complain of nowhere to sit inside, so I'd build the space around seating and hosting neighbors. Costs for build-out and equipment come from general national or online guides, so get local contractor quotes before you commit.",
+  "summary": "A community caf\u00e9 with about 1,200 sq ft in Ballard looks workable: the sources show many storefronts for lease at roughly $25\u2013$42 per sq ft per year, and a nearby popular caf\u00e9 has been reviewed as having nowhere to sit inside, so seating and a gathering room are a clear way to stand out. Expect about $61,500\u2013$307,000 to open (build-out in a space with no existing caf\u00e9 fit-out is the big swing) and roughly $17,000\u2013$34,000 a month to run. Published guides say most caf\u00e9s take 12\u201324 months to break even, so plan 3\u20136 months of cash reserve. I found no neighborhood-specific permit timeline, and no Ballard review page that says outright \"we need more room to talk\", so confirm the zoning and your landlord's permitted use before you sign a lease.",
   "sections": [
     {
       "stage": "Licenses and permits",
       "items": [
         {
-          "text": "Book a pre-submittal meeting with the county Food Protection Program, then file your Food Service Plan Review, which takes about 14 days, costs $444-$888, and must be approved before construction permits are issued.",
-          "source": "https://www.seattle.gov/economic-development/start-a-business/food-business-handbook/permits"
+          "text": "Before signing any lease, check the space's last permitted use and zoning with Seattle's permit office, because opening a restaurant in a former retail space counts as a change of use that needs a building permit.",
+          "source": "https://www.seattle.gov/construction-and-inspections/permits/common-projects/property-and-building-use"
         },
         {
-          "text": "Apply for a Seattle business license tax certificate (the 2026 application lists a $73 fee, or half if you start on or after July 1), and expect one to six weeks to receive it.",
-          "source": "https://www.seattle.gov/documents/Departments/CityFinance/Business%20Licenses/BLTC%20Application%20Packet-2026%20rate.pdf"
+          "text": "Get the Seattle business license tax certificate (the fee table shows $76 for 2027 for the lowest revenue tier, and half price if you start July 1 or later) and also register with Washington State for the Master Business License.",
+          "source": "https://www.seattle.gov/licenses"
         },
         {
-          "text": "Check the last legally permitted use of your storefront with the city's building department (SDCI), because a change of use always requires a building permit, and a former retail or office space turning into a caf\u00e9 can trigger this.",
+          "text": "Submit your menu, floor plan and equipment list to Public Health \u2013 Seattle & King County for plan review before you build, which costs a $1,008 base fee for a tenant improvement.",
+          "source": "https://cdn.kingcounty.gov/-/media/king-county/depts/dph/documents/health-safety/environmental-health/fees/food-establishment-fees-through-2026.pdf?rev=09ce3ebf747f42638de9b1c4aebfd151&hash=95431ACD5356F5C13071CCBC053B54A8"
+        },
+        {
+          "text": "Budget for the annual food permit ($441 to $1,134 for 13\u201350 seats depending on risk level) and, with your building permit, ask Seattle's permit office whether you also need electrical, plumbing and ventilation permits.",
           "source": "https://www.seattle.gov/construction-and-inspections/permits/common-projects/new-businesses"
-        },
-        {
-          "text": "If your storefront is inside the Ballard Avenue Landmark District, call the Board Coordinator at (206) 684-0229 early, since signs, awnings, paint and other exterior changes need a Certificate of Approval from the district board.",
-          "source": "https://www.seattle.gov/neighborhoods/historic-preservation/historic-districts/ballard-avenue-landmark-district"
         }
       ]
     },
@@ -26,20 +26,20 @@
       "stage": "Space and menu",
       "items": [
         {
-          "text": "Design for sitting and talking: reviewers of Ballard Coffee Co. say there is nowhere to sit down and camp out inside, which suggests seating room is a gap you can fill.",
+          "text": "Look for a roughly 1,200 sq ft storefront, preferably a former caf\u00e9 or restaurant; Ballard listings show asking rents of about $25 to $42 per sq ft per year, and retail on 24th Ave NW and Market St is listed.",
+          "source": "https://www.commercialcafe.com/commercial-property/us/wa/seattle/noma-building"
+        },
+        {
+          "text": "Make seating the main feature of the layout, since a review of a busy Ballard caf\u00e9 says there is nowhere to sit down and camp out inside, which shows neighbors are leaving without a place to linger.",
           "source": "https://www.postcard.inc/places/ballard-coffee-co-seattle"
         },
         {
-          "text": "Copy the idea of a dedicated gathering room with a community bulletin board, as nearby Mabel Coffee does with its spacious back room, ample seating and posted local events.",
-          "source": "https://mabelcoffee.com"
+          "text": "Include a free, bookable community table or back room for groups; Victrola Ballard already offers a free community room for up to eight people, so plan yours for larger groups, such as neighbors' clubs.",
+          "source": "https://ballardalliance.com?p=20"
         },
         {
-          "text": "Keep the menu to espresso, on-site baking and sandwiches, which fit a county Risk 2 food permit and keep the kitchen modest so more floor space goes to tables.",
-          "source": "https://kingcounty.gov/en/dept/dph/certificates-permits-licenses/food-business-permits/permanent-food-business-permit"
-        },
-        {
-          "text": "Ask Seattle's transportation department (SDOT) about an outdoor caf\u00e9 permit for sidewalk or curb seating, and plan the design so the space can still be used by the public when you are closed, as SDOT encourages.",
-          "source": "https://www.seattle.gov/transportation/permits-and-services/permits/applicant-guides/ag-1093"
+          "text": "Keep the menu short: coffee plus house-baked pastries, because a pastry added to a coffee takes a typical ticket from $4\u20135 to $8\u20139 and gives people a reason to stay.",
+          "source": "https://www.generatekpi.com/coffee-shop-kpis-essential-performance-metrics-for-modern-cafes"
         }
       ]
     },
@@ -47,20 +47,20 @@
       "stage": "Suppliers and equipment",
       "items": [
         {
-          "text": "Request a wholesale quote from Barometer Coffee, a new Ballard roaster that offers free delivery to retail and wholesale customers in Ballard and plans pop-ups and tastings, and ask about hosting a tasting night at your caf\u00e9.",
-          "source": "https://www.dailycoffeenews.com/2026/11/25/seattles-barometer-coffee-sets-sail-with-pressure-free-local-delivery"
+          "text": "Ask Seattle roasters for wholesale caf\u00e9 accounts; Cloud City Coffee supplies espresso, brewed coffee, retail bags, signage and training for new caf\u00e9s.",
+          "source": "https://www.cloudcitycoffee.com/pages/wholesale"
         },
         {
-          "text": "Sample Washington-milled flour from Cairnspring Mills of Burlington, which Seattle bakers praise and which PCC sells in bulk at $1.79 per pound, before you fix your bakery recipes.",
-          "source": "https://www.seattletimes.com/life/food-drink/why-do-wa-bakers-love-flour-from-cairnspring-mills-let-them-tell-you"
+          "text": "Source bakery flour from Small's Family Farm, which sells Washington-grown wholesale flour in 50 lb bags to Seattle bakeries and restaurants.",
+          "source": "https://www.smallsfamilyfarm.com/wholesale"
         },
         {
-          "text": "Call The Restaurant Warehouse, a Seattle-based supplier, at (206) 419-5801 for a refrigeration and prep-table quote; it says free freight with lift gate is included on Atosa shipments to Seattle addresses.",
-          "source": "https://therestaurantwarehouse.com/blogs/restaurant-equipment/from-pop-up-to-pro-finding-your-perfect-seattle-commercial-kitchen"
+          "text": "Price refrigeration, prep tables and ice machines with The Restaurant Warehouse / Encore Seattle, which sells new equipment to Seattle restaurants and gives free freight on orders of $500 and up.",
+          "source": "https://encoreseattle.com"
         },
         {
-          "text": "Price used equipment first, since this guide says buying used cuts kitchen equipment costs by 30-60% and is usually the right call for a first restaurant.",
-          "source": "https://www.katalystos.com/blog/how-much-does-it-cost-to-open-a-restaurant-in-2026"
+          "text": "Write your equipment list early, since the county plan review requires a complete equipment list along with your menu and floor plan.",
+          "source": "https://cdn.kingcounty.gov/-/media/king-county/depts/dph/documents/certificates-permits-licenses/food-worker-business-permits/permanent-businesses/plan-guide-food-service-plan-review.pdf"
         }
       ]
     },
@@ -68,24 +68,20 @@
       "stage": "Budget and funding",
       "items": [
         {
-          "text": "Budget rent using TenantBase's Ballard average of about $2.77 per square foot per month for roughly 1,800 square feet of available space, then compare with real listings.",
-          "source": "https://www.tenantbase.com/seattle/retail-storefront"
+          "text": "Ask a partner lender about Seattle's Small Business Capital Access Program, which offers a fixed 4% loan rate and a paydown award of up to $30,000 or 20% of the loan, whichever is less.",
+          "source": "https://www.westsideseattle.com/robinson-papers/2026/10/29/seattle-cuts-interest-rates-4-percent-major-small-business-loan-overhaul"
         },
         {
-          "text": "Set a build-out line using this guide's national figure of $50-$200 per square foot for a caf\u00e9 without a full kitchen, and note that a commercial grease hood alone can cost $10,000-$50,000, so get local contractor quotes.",
-          "source": "https://www.katalystos.com/blog/how-much-does-it-cost-to-open-a-restaurant-in-2026"
+          "text": "Check the Ballard Alliance Small Business Resource Hub, which points to city grant funding pages and free help for businesses in the Ballard improvement area.",
+          "source": "https://ballardalliance.com/resources/businesses/small-business-resource-hub"
         },
         {
-          "text": "Add King County's 2026 annual permit fee to your budget, for example $756 for a 13-50 seat Risk 2 general food service business, on top of the one-time plan review fee.",
-          "source": "https://cdn.kingcounty.gov/-/media/king-county/depts/dph/documents/health-safety/environmental-health/fees/food-establishment-fees-through-2026.pdf?rev=09ce3ebf747f42638de9b1c4aebfd151&hash=95431ACD5356F5C13071CCBC053B54A8"
+          "text": "Keep 3 to 6 months of rent, payroll and bills in reserve, which one guide puts at $45,000 to $90,000 for a small coffee shop.",
+          "source": "https://tapestrycoffeemn.com/pages/coffee-shop-startup-cost-calculator"
         },
         {
-          "text": "If banks turn you down, contact Craft3, a non-profit lender listed by the City that offers loans from $25,000 to $3.5 million to entrepreneurs who can't qualify for bank financing.",
-          "source": "https://www.seattle.gov/economic-development/grants-and-funding/capital-and-community-lenders"
-        },
-        {
-          "text": "Use the City's free Accounting and Business Consulting Program for up to 10 hours of help each in areas like loan readiness and marketing, once you hold a Seattle business license.",
-          "source": "https://www.seattle.gov/economic-development/grow-a-business/consulting-services/accounting-and-business-consulting-program"
+          "text": "Get build-out quotes for a former caf\u00e9 or restaurant space first, since one guide puts these at about $80,000 to $190,000 total versus $140,000 to $300,000 for a retail space that needs plumbing.",
+          "source": "https://tapestrycoffeemn.com/pages/coffee-shop-startup-cost-calculator"
         }
       ]
     },
@@ -93,19 +89,19 @@
       "stage": "Hiring and training",
       "items": [
         {
-          "text": "Build payroll on Seattle's minimum wage, which is $21.30 now and rises to $22.14 on January 1, 2027.",
-          "source": "https://laborstandards.seattle.gov/2026/09/28/office-of-labor-standards-announces-seattles-2027-minimum-wage"
+          "text": "Set wages at or above Seattle's minimum of $21.30 an hour for 2026, which rises each January 1, and plan payroll around it.",
+          "source": "https://www.lni.wa.gov/workers-rights/wages/minimum-wage/local-minimum-wage-rates"
         },
         {
-          "text": "Have every staff member who prepares or serves food take the state food worker class and test online, which costs $10 per card.",
+          "text": "Have every employee get a Washington Food Worker Card ($10, class and test can be done online) before their first shift.",
           "source": "https://kingcounty.gov/en/dept/dph/certificates-permits-licenses/food-worker-cards/food-worker-card"
         },
         {
-          "text": "Write a paid sick and safe time policy for staff using the City's sample model policy, since employers must give each employee written notice of their policy.",
-          "source": "https://www.seattle.gov/documents/Departments/LaborStandards/21_04_PSST_Model_Policy.pdf"
+          "text": "Send baristas to a local roaster's training; Caffe Vita runs Barista School courses and First Friday Cuppings in Seattle that non-customers can join.",
+          "source": "https://www.caffevita.com/pages/training"
         },
         {
-          "text": "Hire for friendliness and train staff to introduce regulars to each other and host events, since your goal is bringing neighbors together.",
+          "text": "Hire for friendliness and train staff to introduce regulars to each other and invite people to the community table.",
           "source": ""
         }
       ]
@@ -114,24 +110,110 @@
       "stage": "Opening and community launch",
       "items": [
         {
-          "text": "Schedule your county pre-operational inspection at least one week before opening, with your completed checklist and final plumbing inspection report, because your operating permit is only issued after you pass it.",
-          "source": "https://cdn.kingcounty.gov/-/media/king-county/depts/dph/documents/certificates-permits-licenses/food-worker-business-permits/permanent-businesses/tip-sheet-food-plan-review-application.pdf?rev=1ee9e89f3428434795b2fdfee9e7db3f&hash=D2271ECA03FFAC2514C147F18BE52D73"
+          "text": "Join the Ballard Alliance and host local artists for Ballard ArtWalk, held the second Saturday of each month, so your opening night draws neighbors already out walking.",
+          "source": "https://ballardalliance.com?p=388"
         },
         {
-          "text": "Hold your first open house on a Sunday, when the Ballard Farmers Market fills Ballard Avenue NW and 22nd Avenue NW from 9 a.m. to 2 p.m. year-round, and invite market-goers in to sit down.",
-          "source": "https://www.visitballard.com/ballard-farmers-market"
+          "text": "Open on Sunday mornings to catch the Ballard Farmers Market crowd, which runs year-round on Ballard Ave from 9 a.m. to 2 p.m.",
+          "source": "https://www.myballard.com/2026/09/14/ballard-weekly-events-roundup-sept-14-20"
         },
         {
-          "text": "Call the Ballard Alliance at 206-784-9705 ext. 105 to join its community events such as Ballard Music & Seafoodfest and Art Walk.",
-          "source": "https://ballardalliance.com/resources/businesses/open-a-business"
+          "text": "Start a free recurring gathering such as a book club, following Mighty-O Donuts Ballard, which hosts a free monthly book club listed in Ballard's weekly events roundup.",
+          "source": "https://www.myballard.com/2026/09/14/ballard-weekly-events-roundup-sept-14-20"
         },
         {
-          "text": "Invite local groups such as the Ballard District Council, Sustainable Ballard and the Rotary Club of Ballard to hold their regular meetups at your caf\u00e9, so neighbors meet in person.",
+          "text": "Offer your room to neighborhood groups such as the Ballard District Council, Sustainable Ballard and the Rotary Club of Ballard for their meetings.",
           "source": "https://www.myballard.com/neighborhood"
         }
       ]
     }
   ],
+  "budget": {
+    "lines": [
+      {
+        "label": "Build-out",
+        "kind": "one_time",
+        "low": 30000,
+        "high": 180000,
+        "basis": "Typical coffee shop build-out range (plumbing, electrical, finishes); a former caf\u00e9 is at the low end",
+        "source": "https://tapestrycoffeemn.com/pages/coffee-shop-startup-cost-calculator"
+      },
+      {
+        "label": "Equipment (espresso, refrigeration, POS, ovens)",
+        "kind": "one_time",
+        "low": 20000,
+        "high": 80000,
+        "basis": "Published start-up guide range for espresso machine, grinders, refrigeration and POS; a bakery oven may push toward the high end",
+        "source": "https://www.liveplan.com/blog/starting/coffee-shop-tips"
+      },
+      {
+        "label": "Permits and fees: county plan review plus first annual food permit",
+        "kind": "one_time",
+        "low": 1449,
+        "high": 2142,
+        "basis": "$1,008 new-construction plan review plus $441\u2013$1,134 annual permit for 13\u201350 seats from King County 2026 fee table",
+        "source": "https://cdn.kingcounty.gov/-/media/king-county/depts/dph/documents/health-safety/environmental-health/fees/food-establishment-fees-through-2026.pdf?rev=09ce3ebf747f42638de9b1c4aebfd151&hash=95431ACD5356F5C13071CCBC053B54A8"
+      },
+      {
+        "label": "Permits and fees: Seattle business license",
+        "kind": "one_time",
+        "low": 73,
+        "high": 76,
+        "basis": "Seattle fee for lowest revenue tier, $73 in 2026 and $76 in 2027",
+        "source": "https://www.seattle.gov/licenses"
+      },
+      {
+        "label": "Opening stock",
+        "kind": "one_time",
+        "low": 5000,
+        "high": 20000,
+        "basis": "Published start-up guide range for initial inventory",
+        "source": "https://www.liveplan.com/blog/starting/coffee-shop-tips"
+      },
+      {
+        "label": "Lease deposit",
+        "kind": "one_time",
+        "low": 5000,
+        "high": 25000,
+        "basis": "Published start-up guide range for security and lease deposits",
+        "source": "https://www.liveplan.com/blog/starting/coffee-shop-tips"
+      },
+      {
+        "label": "Rent (about 1,200 sq ft)",
+        "kind": "monthly",
+        "low": 2500,
+        "high": 4200,
+        "basis": "Ballard asking rents of $25 to $42 per sq ft per year times 1,200 sq ft divided by 12; extra charges may apply",
+        "source": "https://www.commercialcafe.com/commercial-property/us/wa/seattle/noma-building"
+      },
+      {
+        "label": "Staff (including payroll taxes)",
+        "kind": "monthly",
+        "low": 8000,
+        "high": 16000,
+        "basis": "Typical small coffee shop payroll range; Seattle's higher minimum wage suggests planning toward the upper end",
+        "source": "https://tapestrycoffeemn.com/pages/coffee-shop-profit-calculator"
+      },
+      {
+        "label": "Supplies (coffee, milk, food, cups)",
+        "kind": "monthly",
+        "low": 6000,
+        "high": 12000,
+        "basis": "Typical small coffee shop ingredient and cup costs, about 25 to 35% of sales",
+        "source": "https://tapestrycoffeemn.com/pages/coffee-shop-profit-calculator"
+      },
+      {
+        "label": "Utilities",
+        "kind": "monthly",
+        "low": 500,
+        "high": 1500,
+        "basis": "Typical small coffee shop utilities range",
+        "source": "https://tapestrycoffeemn.com/pages/coffee-shop-profit-calculator"
+      }
+    ],
+    "average_spend": 8,
+    "average_spend_source": "https://dojobusiness.com/blogs/news/customers-per-day-coffee-shop"
+  },
   "meta": {
     "step": "checklist",
     "inputs": {
@@ -143,14 +225,15 @@
         "Ballard",
         "Columbia City"
       ],
-      "neighborhood": "Ballard"
+      "neighborhood": "Ballard",
+      "profile": "The evidence supports your idea. All three neighborhoods draw large crowds to community events: Ballard has its Sunday farmers market and festivals, Columbia City has Beatwalk and the Night Market, and Capitol Hill has a light rail station, Seattle Central College and a revived community council. Reviews point to a gap in room to sit and talk: a popular Ballard caf\u00e9 has no indoor seating, and a small Columbia City bakery has just a few stools. One caution is that Columbia City already has a well-liked community caf\u00e9, The Station, so you would need your own angle. I did not look at rent or zoning in this stage, so costs and storefronts still need checking.\nCustomer: Renters and newcomers on Capitol Hill who want to meet neighbors in person, plus Seattle Central College students and staff.\nCustomer: Ballard families and market-goers who already turn out for the Sunday farmers market, ArtWalk and seasonal festivals.\nCustomer: Columbia City neighbors of many ages and backgrounds who come to Beatwalk, the Night Market and local poetry and music nights.\nCustomer: Local volunteers and club organizers who need a place to hold small meetings, such as community councils, business associations and neighborhood groups.\nThe Capitol Hill newcomer: A renter or young professional in a dense apartment area who wants to know the people living nearby. Wants: A caf\u00e9 with plenty of seats, a relaxed feel for staying a couple of hours, and low-pressure ways to meet neighbors, like a monthly social hour.\nThe Ballard market-day family: Parents, dog owners and longtime residents who come out in large numbers for free neighborhood events and weekly markets. Wants: A warm indoor spot with seating for a group, close to the market and Ballard Avenue, where kids and friends can sit and talk after events.\nThe Columbia City neighbor: A South End resident, from teenagers to elders, who is part of a close-knit and diverse community and shows up for local music and markets. Wants: A welcoming, affordable hangout with seating, a community board, and room for local music, poems and neighbor meetups, not just a quick takeout counter.\nGap competitors leave: Ballard Coffee Co. reviewers say there is nowhere to sit down and camp out inside, only a small deck and a few outdoor spots, so it works for takeaway but not for a long chat.\nGap competitors leave: A Seattle coffee-shop guide says in Capitol Hill it is easy to mistake a famous caf\u00e9 in a lively area for a reliable place to stay for two hours, so room to linger is not guaranteed.\nGap competitors leave: Reviews of Columbia City Bakery describe it as small, with a few stools at a bar and a couple of tables outside. One reviewer notes it fills up with a mom-and-toddler group, so there is little room for a larger group to sit and talk.\nGap competitors leave: Reviews of Ballard Coffee Works mention a noisy atmosphere and long waits at busy times as common complaints.\nGap competitors leave: The Station Columbia City already gets praise as a community caf\u00e9 with plenty of seating, poetry slams and a wall of event flyers. Newcomers in that neighborhood would need to stand out from it.\nBest concept: Keep the community social caf\u00e9 and bakery, built around lots of seating, a few big shared tables and a small room for groups. Add a regular neighbor program, such as a weekly coffee hour, open mic or club meetups, and tie it into the local events (Night Market, Beatwalk, farmers market or ArtWalk). Columbia City looks like the best first place to check, since neighbors already turn out there and its small caf\u00e9s offer little room for groups. Ballard and Capitol Hill also show demand, but the Ballard caf\u00e9s in these reviews and the busy Capitol Hill ones are mostly built for quick stops. (fit 4/5)"
     },
     "model": "claude-sonnet-5-5",
     "searches": [
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Seattle King County food establishment permit new restaurant cafe plan review",
+          "query": "Seattle King County food establishment permit plan review caf\u00e9 fees",
           "include_domains": [
             "seattle.gov",
             "kingcounty.gov",
@@ -161,7 +244,7 @@
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Seattle business license tax registration Washington business license application",
+          "query": "Seattle business license tax registration restaurant caf\u00e9 requirements",
           "include_domains": [
             "seattle.gov",
             "kingcounty.gov",
@@ -172,10 +255,27 @@
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Seattle change of use tenant improvement permit restaurant SDCI",
+          "query": "Ballard Seattle retail restaurant space for lease per square foot"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "how much does it cost to open a coffee shop startup costs build-out equipment"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Ballard community events Farmers Market Chamber of Commerce neighborhood groups"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle minimum wage 2026 small employers",
           "include_domains": [
             "seattle.gov",
-            "kingcounty.gov",
             "wa.gov"
           ]
         }
@@ -183,42 +283,7 @@
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Ballard community events Ballard Alliance farmers market Ballard neighborhood groups"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Ballard commercial retail rent per square foot storefront for lease"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Seattle minimum wage 2026 Washington food handler card",
-          "include_domains": [
-            "seattle.gov",
-            "kingcounty.gov",
-            "wa.gov"
-          ]
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Open a Business in Ballard Ballard Alliance small business resource hub"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Seattle small business loan grant Office of Economic Development Craft3 restaurant startup financing"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "King County food worker card requirement cost food handler",
+          "query": "food worker card King County requirement",
           "include_domains": [
             "kingcounty.gov",
             "wa.gov",
@@ -229,65 +294,7 @@
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Seattle restaurant equipment supplier used commercial kitchen equipment Ballard"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Seattle local coffee roaster wholesale cafe accounts Ballard"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Ballard Farmers Market Sunday Ballard Avenue vendors community"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Seattle sidewalk cafe permit SDOT outdoor seating caf\u00e9",
-          "include_domains": [
-            "seattle.gov",
-            "kingcounty.gov",
-            "wa.gov"
-          ]
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "King County annual food business permit fee risk category 2026 coffee shop bakery",
-          "include_domains": [
-            "kingcounty.gov",
-            "wa.gov",
-            "seattle.gov"
-          ]
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Seattle Washington small business development center free advising restaurant startup"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Seattle bakery wholesale flour supplier local Washington grain mill bakeries"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Ballard cafe reviews \"plenty of seating\" OR \"room to sit\" community gathering neighborhood coffee shop"
-        }
-      },
-      {
-        "tool": "tavily_search",
-        "input": {
-          "query": "Seattle Paid Sick and Safe Time employer requirements small business Washington paid family medical leave employers",
+          "query": "Seattle tenant improvement building permit change of use restaurant SDCI",
           "include_domains": [
             "seattle.gov",
             "wa.gov"
@@ -297,7 +304,31 @@
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Ballard Avenue Landmark District certificate of approval exterior alterations signs",
+          "query": "average spend per customer visit coffee shop caf\u00e9 average ticket"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle restaurant equipment supplier used espresso machines Ballard Fremont wholesale coffee roaster"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle small business loan grant caf\u00e9 Office of Economic Development Ballard Alliance"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Ballard coffee shop reviews \"place to sit\" community gathering space neighbors Ballard cafe"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle business license tax certificate fee amount",
           "include_domains": [
             "seattle.gov"
           ]
@@ -306,25 +337,44 @@
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Seattle Accounting and Business Consulting Program free consulting small business",
+          "query": "coffee shop monthly operating expenses payroll utilities supplies per month small caf\u00e9"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Ballard neighborhood community groups events Ballard Alliance Ballard Chamber Ballard District Council Nordic Museum library"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle zoning neighborhood commercial restaurant use allowed outright Land Use Code",
           "include_domains": [
-            "seattle.gov"
+            "seattle.gov",
+            "wa.gov"
           ]
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Ballard Alliance Meeting & Event Spaces residents neighborhood resource hub"
+          "query": "Seattle wholesale bakery ingredients flour supplier local Washington grains bakers"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Seattle restaurant startup costs build-out cost per square foot cafe 2026 Seattle"
+          "query": "Seattle local coffee roaster wholesale cafe accounts equipment training"
+        }
+      },
+      {
+        "tool": "extract",
+        "input": {
+          "urls": "[\"https://ballardalliance.com?p=20\"]"
         }
       }
     ],
-    "generated_at": "2026-12-12 11:44"
+    "generated_at": "2026-12-12 12:25"
   }
 }
