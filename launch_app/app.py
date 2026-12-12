@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import pydeck as pdk
@@ -17,7 +18,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from planner import USE_CASES, run_step
-from scoring import CRITERIA, DEFAULT_WEIGHTS, rank
+from scoring import CRITERIA, DEFAULT_WEIGHTS, budget_totals, payback, rank
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "cache"  # last live result per step, used as the demo backup
@@ -190,11 +191,84 @@ def customer_profile(cust: dict | None) -> str:
     return "\n".join(filter(None, lines))
 
 
+def first_sentences(text: str, n: int = 1) -> str:
+    return " ".join(re.split(r"(?<=[.!?])\s+", text.strip())[:n])
+
+
+def headline(text: str, n: int = 2) -> None:
+    """Show the first sentences of a summary; the rest is one click away."""
+    short = first_sentences(text, n)
+    st.info(short)
+    if len(short) < len(text.strip()):
+        with st.expander("Full summary"):
+            st.write(text)
+
+
 def show_cited(title: str, items: list[dict]) -> None:
+    """A collapsed list: the title and count show, the cited detail opens on click."""
     if items:
-        st.markdown(f"**{title}**")
-        for item in items:
-            st.markdown(f"- {item['text']}{link(item.get('source', ''))}")
+        with st.expander(f"{title} ({len(items)})"):
+            for item in items:
+                st.markdown(f"- {item['text']}{link(item.get('source', ''))}")
+
+
+def money(n: float) -> str:
+    return f"${n:,.0f}"
+
+
+def show_money(budget: dict) -> None:
+    """How much to invest and how long until it is earned back. Arithmetic is in scoring.py."""
+    lines = budget.get("lines", []) if isinstance(budget, dict) else []
+    totals = budget_totals(lines)
+    start_low, start_high = totals["one_time"]
+    month_low, month_high = totals["monthly"]
+    researched_spend = budget.get("average_spend", 0) if isinstance(budget, dict) else 0
+
+    st.subheader("How much to invest, and when you earn it back")
+    if not lines:
+        st.caption("No researched cost figures in this result yet. Enter your own estimates.")
+    a, b, c = st.columns(3)
+    investment = a.number_input("Start-up investment ($)", 0, 5_000_000,
+                                int((start_low + start_high) / 2), step=10_000)
+    monthly_costs = b.number_input("Monthly running costs ($)", 0, 1_000_000,
+                                   int((month_low + month_high) / 2), step=1_000)
+    spend = c.number_input("Average spend per visit ($)", 1.0, 100.0,
+                           float(researched_spend or 9.0), step=0.5)
+    d, e, f = st.columns(3)
+    customers = d.slider("Customers per day", 20, 600, 220, step=10)
+    days = e.slider("Days open per month", 20, 31, 26)
+    goods = f.slider("Cost of ingredients (% of sales)", 15, 50, 30)
+
+    result = payback(investment, customers, spend, days, goods, monthly_costs)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("To invest", money(investment),
+              f"{money(start_low)} to {money(start_high)} researched" if lines else None,
+              delta_color="off")
+    m2.metric("Monthly profit", money(result["profit"]))
+    if result["months"]:
+        m3.metric("Earned back in", f"{result['months']:.0f} months", f"{result['months'] / 12:.1f} years",
+                  delta_color="off")
+    elif investment == 0:
+        m3.metric("Earned back in", "Enter an investment")
+    else:
+        m3.metric("Earned back in", "Not at these numbers")
+    m4.metric("In-person visits a month", f"{result['visits']:,.0f}")
+    st.caption(
+        "Investment, running costs and spend start from the cited figures below where found. "
+        "Customers per day, days open and ingredient cost are starting assumptions for you to "
+        "change. A simple estimate, not financial advice."
+    )
+    if lines:
+        with st.expander(f"Where the cost figures come from ({len(lines)})"):
+            for kind, title in (("one_time", "One-time"), ("monthly", "Monthly")):
+                for line in (l for l in lines if l["kind"] == kind):
+                    st.markdown(
+                        f"- **{title} · {line['label']}:** {money(line['low'])} to {money(line['high'])}. "
+                        f"{line.get('basis', '')}{link(line.get('source', ''))}"
+                    )
+            if researched_spend:
+                st.markdown(f"- **Average spend per visit:** ${researched_spend:,.2f}"
+                            f"{link(budget.get('average_spend_source', ''))}")
 
 
 # --------------------------------------------------------------------- inputs
@@ -235,8 +309,8 @@ with st.sidebar:
 base = {"business": business, "concept": concept, "city": city, "neighborhoods": neighborhoods}
 
 st.title("Third Place")
-st.caption(
-    "Open a neighborhood café that brings people together in person. "
+st.markdown(
+    f"**Mission:** {first_sentences(USE_CASES[concept])} "
     "Each step is researched on the live web by Claude and Tavily, with sources."
 )
 
@@ -257,28 +331,32 @@ if stage == 0:
     if state.get("customer"):
         cust = state["customer"]
         show_meta(cust)
-        st.info(cust["summary"])
+        fit = cust["concept_fit"]
+        left, right = st.columns([1, 3])
+        left.metric("Fit with your mission", f"{fit['score']} / 5")
+        with right:
+            headline(cust["summary"], 2)
         personas = cust.get("personas", [])
         if personas:
             st.markdown("**Meet your customers**")
-            st.caption("Composite portraits built from public, community-level sources. Not real individuals.")
             for col, p in zip(st.columns(len(personas)), personas):
                 with col.container(border=True):
                     st.markdown(f"#### {p['label']}")
-                    st.markdown(p["who"])
-                    st.markdown(f"**Wants:** {p['wants']}")
-                    st.markdown(f"**Gathers now:** {p['gathers_now']}")
-                    st.markdown(f"**How to reach them:** {p['reach']}{link(p.get('source', ''))}")
+                    st.markdown(first_sentences(p["who"]))
+                    st.markdown(f"**Wants:** {first_sentences(p['wants'])}")
+                    with st.expander("Where they gather and how to reach them"):
+                        st.markdown(f"**Gathers now:** {p['gathers_now']}")
+                        st.markdown(f"**How to reach them:** {p['reach']}{link(p.get('source', ''))}")
+            st.caption("Composite portraits built from public, community-level sources. Not real individuals.")
         else:
-            st.markdown("**Likely customers**")
             for line in cust["customers"]:
                 st.markdown(f"- {line}")
         show_cited("Where the community already meets", cust.get("community_signals", []))
         show_cited("What brings people to the area", cust["traffic_drivers"])
         show_cited("What existing places are missing", cust["competitor_gaps"])
-        fit = cust["concept_fit"]
-        st.markdown(f"**Use case fit {fit['score']}/5:** {fit['reason']}")
-        st.markdown(f"**Suggested use case:** {cust['suggested_concept']}")
+        with st.expander("Why this fit score, and the suggested use case"):
+            st.markdown(f"{fit['reason']}{link(fit.get('source', ''))}")
+            st.markdown(f"**Suggested use case:** {cust['suggested_concept']}")
 
 # --------------------------------------------------------------- 2 find a site
 
@@ -292,31 +370,33 @@ elif stage == 1:
         site = state["site"]
         show_meta(site)
         ranked = rank(site["candidates"], weights)
+        if ranked:
+            st.success(f"Top pick with your weights: **{ranked[0]['name']}**")
         show_map(ranked)
         ranked = show_ranking(site["candidates"], weights)
-        st.info(site["summary"])
+        headline(site["summary"], 2)
         if ranked:
-            names = [c["name"] for c in ranked]
-            st.success(f"Top pick with your weights: **{names[0]}**")
-            state["chosen"] = st.selectbox("Open your first site in", names)
+            state["chosen"] = st.selectbox("Open your first site in", [c["name"] for c in ranked])
 
 # ----------------------------------------------------------- 3 launch checklist
 
 elif stage == 2:
     chosen = state.get("chosen") or (neighborhoods[0] if neighborhoods else "")
-    st.header(f"3. Launch checklist for {chosen}")
-    st.write("From permits to opening day: what to do, in order.")
+    st.header(f"3. Open in {chosen}: money and checklist")
+    st.write("What it costs, when you earn it back, and what to do from permits to opening day.")
     if st.button("Build my launch checklist", type="primary", disabled=not chosen):
         state["checklist"] = get_result("checklist", {**base, "neighborhood": chosen}, live)
     if state.get("checklist"):
         plan = state["checklist"]
         show_meta(plan)
-        st.info(plan["summary"])
+        show_money(plan.get("budget", {}))
+        st.subheader("What to do, in order")
+        headline(plan["summary"], 1)
         for s_i, section in enumerate(plan["sections"]):
-            st.subheader(section["stage"])
-            for i_i, item in enumerate(section["items"]):
-                label = item["text"] + link(item.get("source", ""), "general guidance")
-                st.checkbox(label, key=f"check-{s_i}-{i_i}")
+            with st.expander(f"{s_i + 1}. {section['stage']} · {len(section['items'])} actions"):
+                for i_i, item in enumerate(section["items"]):
+                    label = item["text"] + link(item.get("source", ""), "general guidance")
+                    st.checkbox(label, key=f"check-{s_i}-{i_i}")
 
 # ------------------------------------------------------------------- 4 expand
 
@@ -344,11 +424,11 @@ else:
         )
         show_map(ranked, first_site=first)
         show_ranking(exp["candidates"], weights)
-        st.info(exp["summary"])
+        headline(exp["summary"], 2)
         if exp["centralize"]:
-            st.markdown("**What to share across sites**")
-            for line in exp["centralize"]:
-                st.markdown(f"- {line}")
+            with st.expander(f"What to share across sites ({len(exp['centralize'])})"):
+                for line in exp["centralize"]:
+                    st.markdown(f"- {line}")
         show_cited("Supplier cost news", exp["supplier_notes"])
 
 # ----------------------------------------------------------------- navigation

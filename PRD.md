@@ -141,6 +141,35 @@ The code is in the `launch_app/` folder on the `launch-app` branch of `xiangyuna
 - The starter's default model is `claude-sonnet-5-5`. Confirm with the hosts whether the challenge expects a specific model.
 - Each step makes several searches and can take a minute or more, so the page shows progress while it waits.
 
+## Plan for the last hour
+
+The last hour goes to the two things that matter most to an owner: the mission, and the money. Everything else is cut.
+
+| Item | Decision | Why |
+| --- | --- | --- |
+| Mission shown first on every stage | Do | It is the point of the product: more in-person time between neighbors |
+| Investment and payback panel | Do | Answers "how much do I invest, and when do I earn it back" from cited cost figures and adjustable assumptions |
+| Shorter pages: headline numbers first, detail on click | Do | The live results are rich but too long to present |
+| Public URL on Streamlit Community Cloud | Only after the rehearsal | The laptop demo is the one that counts; a passcode protects live research |
+| Federal, state, local tags on permits | Cut | Small gain, and it needs another live run |
+| Foot-traffic heat map | Cut | Needs paid location data |
+| iOS app | Cut | Not possible today; the URL opens in a phone browser |
+
+**Investment and payback panel**
+
+- Step 3 now researches cited budget lines: one-time costs such as build-out, equipment, and fees, and monthly costs such as rent, staff, and supplies. It also looks up a typical spend per visit.
+- The owner adjusts customers per day, days open, and ingredient cost.
+- Application code computes monthly profit and the months needed to earn back the investment. Claude does not do the arithmetic.
+- The panel also shows in-person visits a month, which ties the money back to the mission.
+- The result is a simple estimate from cited figures and the owner's assumptions, not financial advice.
+
+**Schedule to submission**
+
+- **By 12:10:** pull the new code and run Step 3 live once, so the saved results include the budget.
+- **12:10 to 12:30:** rehearse the demo twice. No new features after 12:30.
+- **12:30 to 12:45:** record the backup video; deploy the URL if there is time.
+- **12:45 to 1:00:** final README check and submission.
+
 ## Team and task split
 
 The work is split by file so that Long and Amy never edit the same thing. The two halves meet at one agreed JSON format. Swap the roles if the other fit is better.

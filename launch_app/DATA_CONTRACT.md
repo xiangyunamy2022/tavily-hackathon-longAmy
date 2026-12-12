@@ -51,6 +51,10 @@ please keep these names. The exact schemas are `RESULT_SCHEMAS` in `planner.py`,
   menu; Suppliers and equipment; Budget and funding; Hiring and training; Opening and
   community launch. `items` is a list of `{text, source}`; `source: ""` shows as
   "general guidance".
+- `budget`: `{lines, average_spend, average_spend_source}`. Each line is
+  `{label, kind: "one_time" | "monthly", low, high, basis, source}` in US dollars. Lines
+  with no researched figure are left out. The page sums them and computes payback in
+  `scoring.payback()`; the owner can change every number.
 - `summary`
 
 ### 4. `expand` (drawn as a site line, a map and cards)
