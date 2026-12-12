@@ -23,11 +23,21 @@ HERE = Path(__file__).resolve().parent
 CACHE = HERE / "cache"  # last live result per step, used as the demo backup
 SAMPLES = HERE / "sample_results"  # made-up data for building the page
 load_dotenv(HERE.parent / ".env")
-HAVE_KEYS = bool(os.getenv("ANTHROPIC_API_KEY") and os.getenv("TAVILY_API_KEY"))
 
 STAGES = ["Find customers", "Find a site", "Launch checklist", "Expand"]
 
 st.set_page_config(page_title="Third Place: local business launch planner", layout="wide")
+
+# On a hosted deployment the keys come from the host's secrets instead of .env.
+for _key in ("ANTHROPIC_API_KEY", "TAVILY_API_KEY", "LIVE_PASSCODE"):
+    try:
+        if not os.getenv(_key) and _key in st.secrets:
+            os.environ[_key] = str(st.secrets[_key])
+    except Exception:  # no secrets file: running locally with .env
+        pass
+HAVE_KEYS = bool(os.getenv("ANTHROPIC_API_KEY") and os.getenv("TAVILY_API_KEY"))
+# If LIVE_PASSCODE is set, live research (which spends API credits) needs the passcode.
+PASSCODE = os.getenv("LIVE_PASSCODE", "")
 state = st.session_state
 state.setdefault("stage", 0)
 
@@ -210,10 +220,15 @@ with st.sidebar:
     mode = st.radio(
         "Results",
         ["Live research", "Saved results"],
-        index=0 if HAVE_KEYS else 1,
+        index=0 if HAVE_KEYS and not PASSCODE else 1,
         help="Saved results replay the last live run of each step. Use them as the demo backup.",
     )
     live = mode == "Live research"
+    if live and PASSCODE:
+        if st.text_input("Passcode for live research", type="password") != PASSCODE:
+            st.info("Live research is limited to the team and judges. Enter the passcode, or use Saved results.")
+            live = False
+            mode = "Saved results"
     if live and not HAVE_KEYS:
         st.error("Add ANTHROPIC_API_KEY and TAVILY_API_KEY to .env to run live.")
 
