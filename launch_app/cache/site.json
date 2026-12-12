@@ -1,0 +1,212 @@
+{
+  "summary": "The three neighborhoods differ mostly in cost, competition and how easy it is to find a space. Ballard has the lowest advertised rent (about $30 per square foot on LoopNet), but it has many established caf\u00e9s and a bakery opening on Market Street, and storefronts there tend to be leased quickly. Capitol Hill has the most traffic and the most empty or closing spaces, such as Ada's and Rapha. It also has the most competition, including caf\u00e9s with lots of seating, and rent is in the middle at about $33. Columbia City has the clearest gap for a place to sit and talk, because Columbia City Bakery is small and The Station, a gathering-space caf\u00e9, just closed. It also has at least four empty storefronts on Rainier Ave S. Its listed rent is the highest (about $51 across only 3 listings, with another Rainier listing at $38), and some owners say the area has lost energy. I found no neighborhood-specific zoning data, so confirm every address with Seattle's permitting office, because a change of use always needs a building permit.",
+  "candidates": [
+    {
+      "name": "Capitol Hill",
+      "lat": 47.6253,
+      "lon": -122.3222,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Capitol Hill is described as Seattle's classic remote-work neighborhood, with students, writers and freelancers using caf\u00e9s as second offices.",
+          "source": "https://brewatlas.co/blog/best-coffee-shops-to-work-from-seattle",
+          "evidence": true
+        },
+        "competition": {
+          "score": 2,
+          "reason": "The area is packed with caf\u00e9s (Vivace, Vita, Kaladi, Gearhouse with about 80 seats and outlets), so a new sit-down caf\u00e9 faces a lot of direct competition.",
+          "source": "https://www.seattleknow.com/2026/seattle-coffee-shops-to-sit-and-stay",
+          "evidence": true
+        },
+        "cost": {
+          "score": 3,
+          "reason": "LoopNet shows 20 Capitol Hill retail listings averaging about $33 per square foot, which is mid-range for Seattle.",
+          "source": "https://www.loopnet.com/search/retail-space/capitol-hill-seattle-wa/for-lease",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "Many large spaces sit empty or are closing (Rapha, Starbucks Roastery, Whole Foods, Ada's), though one restaurant has been stuck in permit review for over two years.",
+          "source": "https://www.capitolhillseattle.com/2026/01/global-cycling-brand-rapha-is-closing-its-capitol-hill-clubhouse",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Ballard",
+      "lat": 47.6677,
+      "lon": -122.3845,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "The Ballard Alliance runs holiday markets, concerts and clean-up days, and the weekly farmers market and Art Walk give neighbors regular reasons to gather.",
+          "source": "https://seeingwashington.com/ballard-seattle-guide",
+          "evidence": true
+        },
+        "competition": {
+          "score": 2,
+          "reason": "Ballard already has many caf\u00e9s, including Assembly, which calls itself a community third space and hosts Art Walk events, and Petit Pierre Bakery is targeting early 2027 on Market Street.",
+          "source": "https://www.waymarkseattle.com/blog/great-local-places-for-coffee-in-ballard-seattle",
+          "evidence": true
+        },
+        "cost": {
+          "score": 4,
+          "reason": "LoopNet shows 21 Ballard retail listings averaging about $30 per square foot, the lowest of the three neighborhoods, though one source calls Ballard Seattle's most competitive retail submarket.",
+          "source": "https://www.loopnet.com/search/retail-space/ballard-seattle-wa/for-lease",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 3,
+          "reason": "Some storefronts are open (an old Starbucks site and a closed Ballard Ave restaurant), but a local leasing source says vacant spaces get leased quickly and often without going on the market.",
+          "source": "https://www.myballard.com/2026/01/22/business-closures-draw-attention-but-ballard-data-points-to-steady-turnover",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Columbia City",
+      "lat": 47.5597,
+      "lon": -122.2865,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Columbia City has a farmers market, a monthly night market and the Beatwalk music festival, and Columbia City Bakery is small with only a few stools, but business owners say the area has lost some vibrancy.",
+          "source": "https://columbiacityseattle.com",
+          "evidence": true
+        },
+        "competition": {
+          "score": 4,
+          "reason": "Columbia City has few long-stay caf\u00e9s, and The Station, a popular coffee shop and gathering space, closed in mid-November, though The Space and Empire Roasters still offer some seating.",
+          "source": "https://southseattleemerald.org/news/2026/11/19/the-stations-columbia-city-coffee-shop-closes-its-doors",
+          "evidence": true
+        },
+        "cost": {
+          "score": 2,
+          "reason": "LoopNet shows an average of about $51 per square foot, but only from 3 listings, and another Rainier Ave S space is listed at $38.",
+          "source": "https://www.loopnet.com/search/retail-space/columbia-city-seattle-wa/for-lease",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "The business association counted at least four vacant spots on Rainier Ave S in November, and one listed space there carries NC3P-40 zoning.",
+          "source": "https://southseattleemerald.org/news/2026/12/01/whats-next-for-columbia-city-small-businesses-as-some-storefronts-sit-empty",
+          "evidence": true
+        }
+      }
+    }
+  ],
+  "meta": {
+    "step": "site",
+    "inputs": {
+      "business": "Caf\u00e9 and bakery",
+      "concept": "Community social caf\u00e9",
+      "city": "Seattle, WA",
+      "neighborhoods": [
+        "Capitol Hill",
+        "Ballard",
+        "Columbia City"
+      ],
+      "neighborhood": "Capitol Hill",
+      "profile": "Your idea fits: neighbors in all three areas already turn out for community councils, art walks, farmers markets and block parties, and many newer renters say Seattle is hard to make friends in. The clearest gap in reviews is room to sit and talk. Columbia City Bakery is loved but tiny, and on Capitol Hill a well-known caf\u00e9 is not always a place you can stay. Capitol Hill has the most turnover (Ada's closed, big anchors left, new first-time-owner caf\u00e9s opened), which means more empty storefronts but also more competition. Asking rents on LoopNet averaged about $30 per square foot in Ballard, $33 on Capitol Hill and $51 in Columbia City (only 3 listings, so treat that figure cautiously). I found no neighborhood-specific zoning data, only the city's general rule that a change of use needs a building permit, so confirm each address with Seattle's permitting office before you sign.\nCustomer: Newer residents, often apartment renters in their 20s and 30s, who say it is hard to make friends in Seattle and want something to do in person.\nCustomer: Families and parents with toddlers who need a warm, stroller-friendly place to meet other parents, especially in Columbia City and Ballard.\nCustomer: Long-time residents and neighborhood volunteers (community councils, business alliances, greenways, art walk crowds) who already attend meetings and events and need a regular room to meet.\nCustomer: Remote workers and creatives who want to sit for a couple of hours, and who are underserved as some Capitol Hill sit-down caf\u00e9s close.\nThe newcomer renter: A twenty- or thirty-something who recently moved into an apartment on Capitol Hill or in Ballard and knows few neighbors. Wants: A low-pressure place with regular, structured activities (game nights, a book club, bake-and-chat mornings) so meeting people doesn't depend on making the first awkward move.\nThe parent-and-toddler regular: A parent or caregiver in Columbia City or Ballard who walks to the caf\u00e9 with a young child, often on weekday mornings. Wants: Enough seating, stroller room and a kid-friendly setting where other parents are likely to show up, plus good baked goods.\nThe neighborhood volunteer: A long-time resident active in a community council, business association, greenways group or art walk who organizes or attends local meetings. Wants: A free or cheap back room or after-hours space for meetings and socials, and a caf\u00e9 that sees itself as part of the neighborhood.\nGap competitors leave: Columbia City Bakery is praised for its baking, but reviewers say it is small, with a few bar stools and outdoor tables, open only Wednesday to Saturday, so there is little room to sit and talk.\nGap competitors leave: Capitol Hill coverage says a famous caf\u00e9 is not always a place to stay for two hours. It notes that you need to check for seats, outlets and closing time, and that some well-known shops get crowded.\nGap competitors leave: Ada's Technical Books & Cafe, a long-running Capitol Hill hangout, closed its caf\u00e9 on June 6, 2026 after 16 years, and the space is looking for new owners. Several newer caf\u00e9s are run by first-time owners.\nGap competitors leave: Local reporting says caf\u00e9s that offer long-stay seating face tight economics because seating takes floor space and lingering customers buy little. That is why sit-down, third-place caf\u00e9s are scarce.\nBest concept: Keep the community social caf\u00e9 and bakery, and make hosted, recurring gatherings the core: a big shared table and meeting nook, a bake-and-chat or parent morning, and a free back room for neighborhood groups. Columbia City looks like the best fit for room to sit and talk, since its bakery and caf\u00e9s are small and it has a strong neighborhood event calendar. Capitol Hill has the most traffic and the most vacant storefronts but also a lot of caf\u00e9 competition. Ballard has the lowest advertised retail rent. (fit 4/5)"
+    },
+    "model": "claude-sonnet-5-5",
+    "searches": [
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Columbia City Seattle cafe community gathering space events"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Capitol Hill Seattle cafe closing vacant storefront 2026"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Ballard Seattle new cafe community space neighbors 2026"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "retail space for lease Ballard Capitol Hill Columbia City price per square foot"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "change of use permit restaurant cafe commercial zoning neighborhood commercial Seattle",
+          "include_domains": [
+            "seattle.gov",
+            "kingcounty.gov",
+            "wa.gov"
+          ]
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Ada's Technical Books Cafe closing Capitol Hill space new owners"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Capitol Hill Seattle Retail Spaces for Lease LoopNet average price per SF"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Ballard Seattle Retail Spaces for Lease LoopNet average price per SF"
+        }
+      },
+      {
+        "tool": "extract",
+        "input": {
+          "urls": "[\"https://southseattleemerald.org/news/2026/11/19/the-stations-columbia-city-coffee-shop-closes-its-doors\"]"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Columbia City Bakery small seating reviews Wednesday Saturday"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Columbia City farmers market neighborhood events community council Columbia City Business Association"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Ballard coffee shops crowded no seating laptop community third place"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Capitol Hill Seattle coffee shops to sit and work for hours seats outlets"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Columbia City storefront vacant commercial space Rainier Ave closed business 2026"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Ballard vacant storefronts commercial rent closures 2026 My Ballard"
+        }
+      }
+    ],
+    "generated_at": "2026-12-12 11:23"
+  }
+}

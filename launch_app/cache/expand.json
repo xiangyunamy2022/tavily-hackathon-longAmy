@@ -1,0 +1,258 @@
+{
+  "candidates": [
+    {
+      "name": "Georgetown",
+      "lat": 47.547,
+      "lon": -122.3205,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Like Columbia City, Georgetown has a monthly art walk and a community council that is asking for a neighborhood \"living room\" and says the area has no community center or library.",
+          "source": "https://www.georgetowncommunitycouncil.com/neighborhood-center-project",
+          "evidence": true
+        },
+        "competition": {
+          "score": 3,
+          "reason": "Georgetown has several independent caf\u00e9s (All City, Georgetown Zeitgeist, Voi C\u00e0 Ph\u00ea, and a Compass Coffee with a fireplace and community library), but it is a small district and none is described as a hosted community room.",
+          "source": "https://theticket.seattletimes.com/city-guides/a-day-in-georgetown-how-to-explore-seattles-quirkiest-neighborhood",
+          "evidence": true
+        },
+        "cost": {
+          "score": 4,
+          "reason": "LoopNet shows 3 Georgetown retail listings averaging about $22 per square foot, below the Seattle average of $30 and far below Columbia City's $51 (small sample).",
+          "source": "https://www.loopnet.com/search/retail-space/georgetown-seattle-wa/for-lease",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 3,
+          "reason": "Listings are few and large (average about 7,760 SF) and the district is mostly industrial-zoned (one nearby listing is MML U/85), so finding a small caf\u00e9 storefront and confirming a change of use will take work.",
+          "source": "https://www.loopnet.com/search/retail-space/georgetown-seattle-wa/for-lease",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Hillman City",
+      "lat": 47.5547,
+      "lon": -122.286,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Like Columbia City, which it borders on the same Rainier Ave corridor, Hillman City has a volunteer-run neighborhood association whose block party draws over 3,000 visitors, plus city-backed community-building events.",
+          "source": "https://www.seattleparksfoundation.org/project/hillman-city-neighborhood-association",
+          "evidence": true
+        },
+        "competition": {
+          "score": 3,
+          "reason": "Onda Origins is called the main neighborhood coffee joint and Tin Umbrella, Habesha Cafe and Black & Tan Hall also offer places to sit, but a hosted, stroller-friendly bakery room is not described.",
+          "source": "https://www.hillmancity.org",
+          "evidence": true
+        },
+        "cost": {
+          "score": 3,
+          "reason": "No evidence found. I found no Hillman City rent figures, so this is a neutral score; confirm asking rents with brokers.",
+          "source": "",
+          "evidence": false
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "The Rainier Ave S corridor is zoned neighborhood commercial (NC2P-55 at 5601 Rainier allows retail), and a broker flyer calls the area high-growth with a 1,740 SF restaurant building nearby on the market.",
+          "source": "https://cbaimage.commercialmls.com/content/upload/photos/pdf/FS/677a47c968a2390e4971270d_rainier_flyers_01_05_25.pdf",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Greenwood",
+      "lat": 47.6908,
+      "lon": -122.3555,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Like Columbia City, Greenwood draws families and neighbors to a Friday summer farmers market next to a playground, and its main street is highly walkable (walk score 95).",
+          "source": "https://seattlefarmersmarkets.org/pfm",
+          "evidence": true
+        },
+        "competition": {
+          "score": 2,
+          "reason": "Preserve and Gather already sells baked goods with \"a seat saved for good conversation,\" and Herkimer and Coffeeholic House are also on the main street, though Green Bean Coffeehouse, a community-minded caf\u00e9, now shows as closed.",
+          "source": "https://preservengather.com",
+          "evidence": true
+        },
+        "cost": {
+          "score": 4,
+          "reason": "LoopNet lists 5 Greenwood retail spaces averaging about $25 per square foot, well under Columbia City's $51 (small sample).",
+          "source": "https://www.loopnet.com/search/retail-space/greenwood-seattle-wa/for-lease",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "A 3,500 SF restaurant space on Greenwood Ave N is listed with a Type 1 hood and walk-in cooler, and Greenwood American Bistro closed in December 2025, so ready-made food spaces exist.",
+          "source": "https://www.commercialcafe.com/commercial-property/us/wa/seattle/8556-greenwood",
+          "evidence": true
+        }
+      }
+    }
+  ],
+  "centralize": [
+    "Central bakery: bake pastries, bread and cookies in one kitchen and deliver daily, so each site only needs a small oven and seating space for people to stay. Georgetown's lower asking rent (about $22/SF) may suit it best, but check zoning first.",
+    "Pooled ordering: buy flour, butter, eggs, sugar, milk and coffee together to win volume pricing and fewer deliveries. Ask a local roaster for one wholesale contract across all sites.",
+    "One event calendar and booking system: run the same hosted formats (bake-and-chat, parent mornings, game nights, free back-room bookings for community councils) and share the sign-up page and newsletter.",
+    "Shared staff training and a host/community-manager role who rotates between sites, plus shared brand, website, point-of-sale and bookkeeping.",
+    "One permit and lease checklist (change of use, health approval, occupancy limits) reused at each new address, with each address still confirmed with Seattle's permitting office."
+  ],
+  "supplier_notes": [
+    {
+      "text": "Coffee: arabica futures were about 280 cents a pound on 12 November 2026, down roughly 36% from the February 2025 record, and robusta is at its lowest since early 2024. Shelf prices have fallen far less (ground coffee $9.25/lb in October, down about 5% from the April peak), so ask your roaster to pass the drop on. A strong El Ni\u00f1o could push prices up again.",
+      "source": "https://originalpricing.com/coffee-prices-november-2026"
+    },
+    {
+      "text": "Eggs and butter are cheaper: US average eggs were $2.32 a dozen in October 2026 (about a third below a year earlier) and butter $3.98 a pound (down from $4.79). Flour was $0.54/lb and sugar $1.00/lb, roughly flat on the year.",
+      "source": "https://www.pastrywiz.com/baking-cost-index"
+    },
+    {
+      "text": "Flour risk: farm-level wheat prices were 38.5% higher than a year earlier after drought cut the 2026/27 crop, even though retail flour has not risen yet. Chocolate and sweets, and fresh fruit, are also up (sugar and sweets +5.9%, fruit +5.1%), so lock in flour prices and watch pastry-filling costs. These are national averages, not Seattle prices.",
+      "source": "https://chefdebolso.com/blog/holiday-baking-costs-2026-eggs-butter-repricing"
+    }
+  ],
+  "summary": "Georgetown, Hillman City and Greenwood all resemble Columbia City: each has a strong event calendar and neighbors who turn out, and each has fewer caf\u00e9s built for long, hosted stays than Capitol Hill. Georgetown shows the clearest stated need, with its community council asking for a neighborhood \"living room\", and it has low asking rents (about $22/SF). Hillman City is a natural next step next to Columbia City, but I found no rent figures for it. Greenwood has good rents and a ready restaurant space, but Preserve and Gather already offers a conversation-friendly bakery caf\u00e9. Rent figures come from small samples, and every address needs a zoning and change-of-use check with Seattle's permitting office before you sign.",
+  "meta": {
+    "step": "expand",
+    "inputs": {
+      "business": "Caf\u00e9 and bakery",
+      "concept": "Community social caf\u00e9",
+      "city": "Seattle, WA",
+      "neighborhoods": [
+        "Capitol Hill",
+        "Ballard",
+        "Columbia City"
+      ],
+      "neighborhood": "Columbia City",
+      "profile": "Your idea fits: neighbors in all three areas already turn out for community councils, art walks, farmers markets and block parties, and many newer renters say Seattle is hard to make friends in. The clearest gap in reviews is room to sit and talk. Columbia City Bakery is loved but tiny, and on Capitol Hill a well-known caf\u00e9 is not always a place you can stay. Capitol Hill has the most turnover (Ada's closed, big anchors left, new first-time-owner caf\u00e9s opened), which means more empty storefronts but also more competition. Asking rents on LoopNet averaged about $30 per square foot in Ballard, $33 on Capitol Hill and $51 in Columbia City (only 3 listings, so treat that figure cautiously). I found no neighborhood-specific zoning data, only the city's general rule that a change of use needs a building permit, so confirm each address with Seattle's permitting office before you sign.\nCustomer: Newer residents, often apartment renters in their 20s and 30s, who say it is hard to make friends in Seattle and want something to do in person.\nCustomer: Families and parents with toddlers who need a warm, stroller-friendly place to meet other parents, especially in Columbia City and Ballard.\nCustomer: Long-time residents and neighborhood volunteers (community councils, business alliances, greenways, art walk crowds) who already attend meetings and events and need a regular room to meet.\nCustomer: Remote workers and creatives who want to sit for a couple of hours, and who are underserved as some Capitol Hill sit-down caf\u00e9s close.\nThe newcomer renter: A twenty- or thirty-something who recently moved into an apartment on Capitol Hill or in Ballard and knows few neighbors. Wants: A low-pressure place with regular, structured activities (game nights, a book club, bake-and-chat mornings) so meeting people doesn't depend on making the first awkward move.\nThe parent-and-toddler regular: A parent or caregiver in Columbia City or Ballard who walks to the caf\u00e9 with a young child, often on weekday mornings. Wants: Enough seating, stroller room and a kid-friendly setting where other parents are likely to show up, plus good baked goods.\nThe neighborhood volunteer: A long-time resident active in a community council, business association, greenways group or art walk who organizes or attends local meetings. Wants: A free or cheap back room or after-hours space for meetings and socials, and a caf\u00e9 that sees itself as part of the neighborhood.\nGap competitors leave: Columbia City Bakery is praised for its baking, but reviewers say it is small, with a few bar stools and outdoor tables, open only Wednesday to Saturday, so there is little room to sit and talk.\nGap competitors leave: Capitol Hill coverage says a famous caf\u00e9 is not always a place to stay for two hours. It notes that you need to check for seats, outlets and closing time, and that some well-known shops get crowded.\nGap competitors leave: Ada's Technical Books & Cafe, a long-running Capitol Hill hangout, closed its caf\u00e9 on June 6, 2026 after 16 years, and the space is looking for new owners. Several newer caf\u00e9s are run by first-time owners.\nGap competitors leave: Local reporting says caf\u00e9s that offer long-stay seating face tight economics because seating takes floor space and lingering customers buy little. That is why sit-down, third-place caf\u00e9s are scarce.\nBest concept: Keep the community social caf\u00e9 and bakery, and make hosted, recurring gatherings the core: a big shared table and meeting nook, a bake-and-chat or parent morning, and a free back room for neighborhood groups. Columbia City looks like the best fit for room to sit and talk, since its bakery and caf\u00e9s are small and it has a strong neighborhood event calendar. Capitol Hill has the most traffic and the most vacant storefronts but also a lot of caf\u00e9 competition. Ballard has the lowest advertised retail rent. (fit 4/5)"
+    },
+    "model": "claude-sonnet-5-5",
+    "searches": [
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Beacon Hill Seattle community gathering space caf\u00e9 neighbors events"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Hillman City Seattle neighborhood cafe community events"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Greenwood Seattle neighborhood cafe community events farmers market"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Georgetown Seattle neighborhood caf\u00e9 community art attack events"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "coffee prices 2026 wholesale arabica flour butter cost bakery",
+          "time_range": "month"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "butter flour egg prices bakery costs November 2026"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Hillman City Rainier Ave S retail space for lease cafe restaurant"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Georgetown Seattle retail space for lease Airport Way S per square foot"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Greenwood Ave N Seattle retail space for lease per square foot"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle change of use permit restaurant caf\u00e9 neighborhood commercial zone",
+          "include_domains": [
+            "seattle.gov",
+            "kingcounty.gov",
+            "wa.gov"
+          ]
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Georgetown Seattle retail spaces for lease LoopNet average price per SF"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Hillman City Seattle retail spaces for lease LoopNet average price per SF"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Greenwood Seattle new coffee shop opens neighbors gather community"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Georgetown Seattle coffee shop neighborhood hangout community gathering place"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Hillman City coffee shop sit and talk community space need Rainier Valley third place"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Beacon Hill Seattle retail spaces for lease LoopNet average price per SF"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Hillman City storefront vacant commercial space Rainier Ave S lease cafe 2026"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Georgetown Seattle neighborhood needs gathering space residents community council meeting"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Greenwood Seattle vacant storefront closed cafe 2026 Greenwood Ave"
+        }
+      }
+    ],
+    "generated_at": "2026-12-12 11:25"
+  }
+}

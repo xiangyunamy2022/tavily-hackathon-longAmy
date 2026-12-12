@@ -275,7 +275,9 @@ STEP_TASKS = {
         "candidate neighborhoods: {neighborhoods}. Describe the likely customer groups, "
         "what draws people to these areas (offices, campuses, transit, events, community "
         "groups), and what existing cafés and gathering places are missing according to "
-        "their reviews. Make it personal: write three composite customer portraits "
+        "their reviews. For what draws people, prefer city, transit agency, university and "
+        "neighborhood-association pages or local news over apartment-marketing blogs and "
+        "Wikipedia. Make it personal: write three composite customer portraits "
         "(personas). Ground them in public, community-level sources such as neighborhood "
         "associations, community-group and event listings, local news and public "
         "neighborhood forums. Describe groups only: never record any individual's name, "
@@ -513,8 +515,9 @@ def profile_text(customer: dict) -> str:
 
 
 if __name__ == "__main__":
-    # uv run launch_app/planner.py [customer|site|checklist|expand|all] [--save]
-    # --save writes launch_app/cache/<step>.json, the file the page replays in "Saved results".
+    # uv run launch_app/planner.py [customer|site|checklist|expand|all] [--no-save]
+    # Each result is saved to launch_app/cache/<step>.json, the page's demo backup.
+    # `all` chains the steps: the customer profile feeds site and expand, the top site feeds the rest.
     from pathlib import Path
 
     from dotenv import load_dotenv
@@ -524,8 +527,8 @@ if __name__ == "__main__":
     here = Path(__file__).resolve().parent
     load_dotenv(here.parent / ".env")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    save = "--save" in sys.argv
-    which = args[0] if args else "site"
+    save = "--no-save" not in sys.argv  # saved by default: cache/ is the demo backup
+    which = args[0] if args else "customer"
     steps = list(STEP_TASKS) if which == "all" else [which]  # picks up new steps automatically
 
     inputs = dict(DEMO_INPUTS)
@@ -537,7 +540,7 @@ if __name__ == "__main__":
             not s["evidence"] for c in result.get("candidates", []) for s in c["scores"].values()
         )
         print(f"\n[{step}] {time.time() - started:.0f}s, {len(result['meta']['searches'])} "
-              f"Tavily calls, {missing} scores with no evidence\n")
+              f"Tavily calls, {missing} scores with no evidence\n", flush=True)
         if save:
             (here / "cache").mkdir(exist_ok=True)
             (here / "cache" / f"{step}.json").write_text(json.dumps(result, indent=2))

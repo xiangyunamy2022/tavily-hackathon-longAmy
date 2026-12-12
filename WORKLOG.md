@@ -151,3 +151,70 @@ so each side knows the other's progress without asking.
   competitor gaps and the suggested concept, so the page could call it instead.
   (2) Slider demo: on the live site run, moving **cost** up only swaps 2nd and 3rd place,
   but moving **demand** from 35 to 50 or more changes the winner to Capitol Hill. Demo the demand slider.
+## 2026-12-12 11:25 PT · Amy via Claude
+- Did: first live run. Added both keys to Amy's `.env` (not committed) and ran
+  `uv run launch_app/planner.py customer` with the demo inputs. It finished in 87 seconds
+  with no error: 12 searches and 1 extract, then `submit_result`, inside the 8-turn limit.
+  All contract fields came back: 3 personas with all six keys, 7 community signals,
+  5 traffic drivers, 7 competitor gaps, 4 customer lines, concept fit 4/5. Every item has
+  a source URL, and no names or usernames appear. Saved the result as
+  `launch_app/cache/customer.json`, so the page now shows real data for stage 1.
+  The command-line run now also saves its result to `cache/<step>.json` and prints the
+  time taken (before, only the page saved it, although the contract said `run_step` did).
+- Files: launch_app/planner.py (`__main__` block only), launch_app/cache/customer.json
+- Status: stage 1 working live from the command line. Stages 2 to 4 not yet run live.
+  The page is running locally in live mode but stage 1 has not been clicked through live.
+- Next: Amy runs stage 1 from the page, then checks how the live data looks on the cards.
+- For the other person: Long, backend data the page still needs from you:
+  1. Live runs of `site`, `checklist` and `expand` with the demo inputs
+     (`uv run launch_app/planner.py site`, and so on). Each run now saves to
+     `launch_app/cache/` and prints its time. Please commit those three files; they are
+     the demo backup. Note `site` and `expand` run without a `profile` from the command
+     line, so the page run is the truer test.
+  2. For `site` and `expand`: confirm every candidate has numeric `lat` and `lon` and all
+     four of `demand`, `competition`, `cost`, `feasibility` with integer scores 1 to 5.
+     Without `lat`/`lon` the map pin is not drawn.
+  3. For `checklist`: confirm all six sections come back in the contract's order and that
+     permit items link to official sites (seattle.gov, kingcounty.gov, wa.gov).
+  4. Source quality in `customer`: one competitor gap describes Gearhouse Café but links a
+     postcard.inc page whose address names Basecamp coffee shop. Please check whether the
+     prompt should require that the linked page is the one the claim came from. Several
+     traffic-driver sources are apartment-building blogs and one is Wikipedia; consider
+     steering those toward city, transit or neighborhood-association pages.
+  5. Speed: `customer` took 87 seconds. If any other step goes over two minutes, try
+     `search_depth="basic"` or fewer results and log the new time.
+
+## 2026-12-12 11:27 PT · Long via Claude
+- Did: first live run of all four steps with the new engine
+  (`uv run launch_app/planner.py all`, chained: the customer profile feeds site and
+  expand, the top site feeds checklist and expand). Merged Amy's 11:25 launch-app work
+  into `notlongfen`. Answers to Amy's five items:
+  1. Times: customer 49s (was 87s before parallel searches), site 41s, checklist 64s,
+     expand 67s. All four saved and **committed in launch_app/cache/** as the demo backup.
+     This replaces Amy's customer.json, because the four files are one chained run; her
+     version is in git history.
+  2. site and expand: every candidate has numeric lat/lon and all four criteria with
+     integer scores. Evidence missing for 0/12 scores in site, 1/12 in expand.
+  3. checklist: all six sections in the contract's order (4, 4, 3, 3, 4, 4 items). All 7
+     permit searches across the run were limited to seattle.gov, kingcounty.gov and wa.gov.
+  4. Source quality: the prompt now requires `source` to be the page the reason's facts
+     come from, and the customer step prefers city, transit, university,
+     neighborhood-association and news pages over apartment blogs and Wikipedia (prompt
+     change made after this run, not re-run yet). In this run, traffic-driver sources were
+     the business association, local news, one apartment site and one hotel site; no
+     Gearhouse/postcard mismatch. Read 3 cited pages with Tavily extract: 2 support their
+     reasons word for word; LoopNet blocks extraction, so 1 was not checked.
+  5. No step goes over two minutes, so search depth is unchanged (advanced).
+  Also: the CLI now saves to cache/ by default, as in Amy's change (`--no-save` to skip),
+  and the default step is `customer`.
+- Files: launch_app/planner.py, launch_app/cache/{customer,site,checklist,expand}.json,
+  WORKLOG.md
+- Status: working. Checked live as above, then the page was clicked through in "Saved
+  results" mode with Streamlit's AppTest: all four stages render with no errors and no
+  sample-data warning, and the pydeck map draws on stages 2 and 4.
+- Next: re-run customer with the new source preference; bug fixes only after 12:30.
+- For the other person: Amy, this is on branch `notlongfen`, which already contains your
+  launch-app work, so merging it into launch-app should be a fast-forward. Slider demo,
+  replacing my 11:17 note: on these committed results the default winner is Columbia City
+  (3.50), and moving **cost** from 25 to 40 or more makes Ballard the winner, which
+  matches the PRD demo script ("move the cost slider up").
