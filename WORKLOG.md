@@ -505,3 +505,22 @@ so each side knows the other's progress without asking.
 - Next: bug fixes only.
 - For the other person: Amy, your panel is the side panel now (button at the top of the
   page). `launch_app/test_demo.py` is on Long's machine, untracked, and not committed.
+
+## 2026-12-12 12:42 PT · Long via Claude
+- Did: **Quasong is faster and cheaper, and says "Powered by Claude & Tavily".** Chat uses its
+  own Tavily calls: `fast` search (0.6s typical vs 3.1s for `advanced` on fresh queries) and
+  page reads trimmed to the chunks relevant to the question. Prompt caching on the fixed
+  prompt, tools and app snapshot. Answers stream into the window word by word. The research
+  steps and planner.py are unchanged. Footer "Powered by ✳ Claude & 🔎 Tavily" at the bottom
+  of the window; the message area is 40px shorter so it fits.
+- Files: launch_app/companion.py, WORKLOG.md
+- Status: working. Old vs new on the same 4 questions in one run: first words at 0.6s
+  (plan question) and 3.8-4.5s (web questions), where before nothing showed until the end
+  (4.4s and 5.4-9.8s); finished in 5.3-6.0s on web questions; Claude cost $0.141 -> $0.113
+  for the 4. Answers compared by reading side by side, no formal eval. Browser test: streams
+  in the page, footer readable in light and dark. AppTest on the committed app.py: all four
+  stages and the window, no errors.
+- Next: bug fixes only.
+- For the other person: the uncommitted app.py, planner.py, README and style.css changes on
+  Long's machine are not in this push. Longer header status lines push the window's
+  minimize button onto its own row; shorter lines would keep it beside the croissant.

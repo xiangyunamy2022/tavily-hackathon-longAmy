@@ -29,10 +29,17 @@ from concurrent.futures import ThreadPoolExecutor
 from anthropic import Anthropic
 from tavily import TavilyClient
 
-from planner import MODEL, RESEARCH_TOOLS, _norm, _run_tool
+from planner import MODEL, OFFICIAL_DOMAINS, RESEARCH_TOOLS, _OFFICIAL_WORDS, _norm
 from scoring import CRITERIA, DEFAULT_WEIGHTS, rank
 
 MAX_TURNS = 5  # research turns per question; the last one must answer
+# Chat is tuned for speed: Tavily's "fast" depth returns short snippets reranked for the query,
+# and page reads return only the chunks relevant to the question, not whole pages.
+SEARCH_DEPTH = "fast"
+CHUNKS = 3  # snippets per source, max 500 characters each
+TAVILY_TIMEOUT = 15  # seconds; a slow page comes back as a tool error instead of stalling chat
+# Same tools as the engine; inputs stream as they are generated (validated before use).
+CHAT_TOOLS = [{**tool, "eager_input_streaming": True} for tool in RESEARCH_TOOLS]
 RESULTS_CHARS = 16000  # cap on the step results passed to Claude
 SCREEN_CHARS = 6000  # cap on the on-screen view
 STEP_KEYS = ["customer", "site", "checklist", "expand"]
@@ -162,6 +169,43 @@ def screen_snapshot(state, base: dict) -> str:
     return _clip(json.dumps(view, ensure_ascii=False, separators=(",", ":"), default=str), SCREEN_CHARS)
 
 
+def _valid(name: str, args) -> bool:
+    """Tool inputs stream in as they are generated, so check them before calling Tavily."""
+    if not isinstance(args, dict):
+        return False
+    if name == "tavily_search":
+        return isinstance(args.get("query"), str) and bool(args["query"].strip())
+    if name == "tavily_extract":
+        urls = args.get("urls")
+        return isinstance(urls, str) or (isinstance(urls, list) and bool(urls) and all(isinstance(u, str) for u in urls))
+    return False
+
+
+def _chat_tool(tavily: TavilyClient, name: str, args: dict, question: str, seen: set[str]) -> dict:
+    """Call Tavily for chat: fast search, and page reads trimmed to what the question needs.
+    Every URL Tavily returns goes into `seen`; only those count as receipts."""
+    if name == "tavily_search":
+        kwargs: dict = {"query": args["query"], "search_depth": SEARCH_DEPTH, "max_results": 5,
+                        "chunks_per_source": CHUNKS, "timeout": TAVILY_TIMEOUT}
+        for key in ("time_range", "include_domains"):
+            if args.get(key):
+                kwargs[key] = args[key]
+        if "include_domains" not in kwargs and any(w in args["query"].lower() for w in _OFFICIAL_WORDS):
+            kwargs["include_domains"] = OFFICIAL_DOMAINS  # permits and zoning: official sites only
+        found = tavily.search(**kwargs)
+        results = [{"title": r.get("title"), "url": r.get("url"), "content": r.get("content")}
+                   for r in found.get("results", [])]
+        output: dict = {"results": results}
+    else:
+        urls = args["urls"]
+        urls = [urls] if isinstance(urls, str) else urls[:3]
+        found = tavily.extract(urls=urls, query=question, chunks_per_source=CHUNKS, timeout=TAVILY_TIMEOUT)
+        results = [{"url": r.get("url"), "content": r.get("raw_content") or ""} for r in found.get("results", [])]
+        output = {"results": results, "failed": [f.get("url") for f in found.get("failed_results", [])]}
+    seen.update(_norm(r["url"]) for r in results if r.get("url"))
+    return output
+
+
 def ask(
     client: Anthropic,
     tavily: TavilyClient,
@@ -170,9 +214,13 @@ def ask(
     context: list[tuple[str, str]],
     mood: str,
     on_event=lambda _msg: None,
+    on_text=lambda _text: None,
 ) -> dict:
     """Answer one question. Appends to `history` (the API messages) and returns
-    {"text", "sources", "searches", "seconds"}. On error, `history` is left as it was."""
+    {"text", "sources", "searches", "seconds"}. On error, `history` is left as it was.
+
+    The answer streams: `on_text` gets the text written so far, and "" when a turn turns out
+    to be a tool call after all (clear whatever was shown)."""
     started = time.time()
     keep = len(history)
     parts = []
@@ -191,37 +239,52 @@ def ask(
     try:
         for turn in range(MAX_TURNS):
             last = turn == MAX_TURNS - 1
-            response = client.beta.messages.create(
+            with client.beta.messages.stream(
                 model=MODEL,
                 max_tokens=4000,
                 system=SYSTEM,
                 messages=history,
-                tools=RESEARCH_TOOLS,
+                tools=CHAT_TOOLS,
                 # Same tools every turn (keeps the prefix stable); "none" makes the last turn answer.
                 tool_choice={"type": "none"} if last else {"type": "auto"},
                 output_config={"effort": "low"},  # chat: quick answers, few tool calls
+                # Caches the prompt, tools and app snapshot, so the next call (and the next
+                # question) reads them from cache instead of processing them again.
+                cache_control={"type": "ephemeral"},
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",  # if a safety check declines, the API retries on a fallback model
-            )
+            ) as stream:
+                shown = ""
+                for chunk in stream.text_stream:
+                    shown += chunk
+                    on_text(shown)
+                response = stream.get_final_message()
             history.append({"role": "assistant", "content": response.content})
             if response.stop_reason == "refusal":
                 text = "Quasong can't help with that one. Ask me about your café plan instead! 🥐"
+                on_text(text)
                 break
             tool_uses = [b for b in response.content if b.type == "tool_use"]
             if not tool_uses:
                 text = "".join(b.text for b in response.content if b.type == "text").strip()
                 break
+            if shown:
+                on_text("")  # that text was a preamble to a tool call, not the answer
             for block in tool_uses:
-                detail = block.input.get("query") or ", ".join(block.input.get("urls", []))
-                when = f" ({block.input['time_range']})" if block.input.get("time_range") else ""
+                args = block.input if isinstance(block.input, dict) else {}
+                urls = args.get("urls") or []
+                detail = args.get("query") or (urls if isinstance(urls, str) else ", ".join(map(str, urls)))
+                when = f" ({args['time_range']})" if args.get("time_range") else ""
                 label = "🔎 Searching" if block.name == "tavily_search" else "📖 Reading"
                 searches.append(f"{label}: {detail}{when}")
                 on_event(searches[-1])
 
             def call(block):
                 found: set[str] = set()
+                if not _valid(block.name, block.input):
+                    return {"error": "Invalid or incomplete tool input. Call the tool again."}, found, True
                 try:
-                    return _run_tool(tavily, block.name, block.input, found), found, False
+                    return _chat_tool(tavily, block.name, block.input, question, found), found, False
                 except Exception as exc:  # one slow or failed page should not end the answer
                     return {"error": str(exc)}, found, True
 
@@ -455,6 +518,14 @@ html.qs-top .qs-say::after { top: auto; bottom: 100%; border-top-color: transpar
 .st-key-quasong_window textarea::placeholder { color: #7A6650 !important; }
 .st-key-quasong_window [data-testid="stButtonGroup"] button:hover { background: #FFF1D6 !important; }
 .st-key-quasong_window [data-testid="stChatMessage"]:not(:has([data-testid="stChatMessageAvatarImage"])) { background: #FFF1D6; }
+.st-key-quasong_window .qs-powered {
+  display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: -4px;
+  font: 500 11.5px/1 Inter, sans-serif; color: #5A4632 !important; letter-spacing: .2px;
+}
+.st-key-quasong_window .qs-powered span.qs-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 10px;
+  background: #FFFFFF; border: 1px solid #E3C89A; color: #2B1A0E !important; font-weight: 700;
+}
 .qs-brand { display: flex; align-items: center; gap: 10px; }
 .qs-brand img { width: 46px; height: 46px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
 .qs-brand b { font: 800 22px/1 Georgia, serif; color: #4A2306; letter-spacing: .5px; }
@@ -463,6 +534,12 @@ html.qs-top .qs-say::after { top: auto; bottom: 100%; border-top-color: transpar
 .st-key-quasong_head button:hover { background: rgba(255, 255, 255, .35) !important; }
 body.qs-dragging, body.qs-dragging * { cursor: grabbing !important; user-select: none !important; }
 </style>"""
+
+# Footer of the chat window: the two services every answer comes from.
+POWERED_BY = (
+    '<div class="qs-powered">Powered by'
+    '<span class="qs-chip">✳ Claude</span>&amp;<span class="qs-chip">🔎 Tavily</span></div>'
+)
 
 # Drag the bubble or the window's header. A drag never counts as a click, so dropping the
 # bubble does not open it. The spot is remembered in this browser.
@@ -625,10 +702,11 @@ if st is not None:
                     "Quasong bakes every answer fresh from the web, so it only works in **Live "
                     "research** mode (with API keys, and the passcode if one is set)."
                 )
+                st.markdown(POWERED_BY, unsafe_allow_html=True)
                 return
 
             chat = state["quasong_chat"]
-            msgs = st.container(height=300, border=False, autoscroll=True)
+            msgs = st.container(height=260, border=False, autoscroll=True)
             with msgs:
                 if not chat:
                     with st.chat_message("assistant", avatar=LOGO_URI):
@@ -648,6 +726,7 @@ if st is not None:
             shown = [asks[(len(chat) // 2 + i) % len(asks)] for i in range(3)]  # rotates after each answer
             picked = st.pills("Quick asks", shown, key=f"quasong_pick_{len(chat)}", label_visibility="collapsed")
             typed = st.chat_input("Ask Quasong about your site…", key="quasong_input")
+            st.markdown(POWERED_BY, unsafe_allow_html=True)
             question = typed or picked
             if not question:
                 return
@@ -666,19 +745,28 @@ if st is not None:
                     head.markdown(_brand("searching", line), unsafe_allow_html=True)
 
                 with st.chat_message("assistant", avatar=face_uri("thinking")):
-                    with st.status("Quasong is warming up the oven… 🔥", expanded=True) as status:
-                        try:
-                            answer = ask(Anthropic(), TavilyClient(), state["quasong_api"], question,
-                                         send, mood, on_event=lookup)
-                        except Exception as exc:
-                            status.update(label="Quasong dropped the tray 🫠", state="error")
-                            st.error(f"{type(exc).__name__}: {exc}")
-                            state["quasong_status"] = {"kind": "error",
-                                                       "text": "I dropped the tray on that one. Try again?"}
-                            head.markdown(_brand("error", "I dropped the tray on that one. Try again?"),
-                                          unsafe_allow_html=True)
-                            return
-                        status.update(label="Fresh out of the oven 🥐", state="complete", expanded=False)
+                    status = st.status("Quasong is warming up the oven… 🔥", expanded=True)
+                    reply = st.empty()  # the answer appears here word by word as it streams
+                    writing = []
+
+                    def write(text: str) -> None:
+                        if text and not writing:
+                            writing.append(True)
+                            status.update(label="Writing your answer… ✍️", expanded=False)
+                        reply.markdown(text)
+
+                    try:
+                        answer = ask(Anthropic(), TavilyClient(), state["quasong_api"], question,
+                                     send, mood, on_event=lookup, on_text=write)
+                    except Exception as exc:
+                        status.update(label="Quasong dropped the tray 🫠", state="error")
+                        st.error(f"{type(exc).__name__}: {exc}")
+                        state["quasong_status"] = {"kind": "error",
+                                                   "text": "I dropped the tray on that one. Try again?"}
+                        head.markdown(_brand("error", "I dropped the tray on that one. Try again?"),
+                                      unsafe_allow_html=True)
+                        return
+                    status.update(label="Fresh out of the oven 🥐", state="complete", expanded=False)
                 n = len(answer["searches"])
                 state["quasong_status"] = {
                     "kind": "celebrate",
