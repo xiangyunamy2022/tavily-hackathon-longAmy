@@ -599,7 +599,8 @@ def _show_answer(msg: dict) -> None:
 
 def render_companion(state, base: dict, live: bool) -> None:
     """Draw Quasong: a draggable croissant bubble that opens into a small chat window."""
-    st.html(STYLE)
+    if not state.get("_quasong_styled"):  # quasong_status_slot() already drew the CSS this run
+        st.markdown(STYLE, unsafe_allow_html=True)
     st.html(DRAG_JS, unsafe_allow_javascript=True)
     _companion(state, base, live)
 
@@ -614,7 +615,7 @@ def _status_html(status: dict) -> str:
     _, emoji, _, color, anim = STATUSES[kind]
     return (
         f"<style>:root {{ --qs-c: {color}; --qs-anim: {anim}; }}</style>"
-        f'<img class="qs-face" src="{face_uri(kind)}" alt="Quasong is {kind}">'
+        f'<img class="qs-face" src="{face_uri(kind)}" width="66" height="66" alt="Quasong is {kind}">'
         f'<div class="qs-say">{emoji} {html.escape(status["text"])}</div>'
     )
 
@@ -622,8 +623,13 @@ def _status_html(status: dict) -> str:
 def quasong_status_slot(state) -> None:
     """Draw Quasong's face and speech bubble. Call once near the top of the page, before any
     say(), so live research can update it while it runs."""
+    # The CSS goes in a normal markdown element, not st.html: Streamlit sends style-only st.html
+    # to a container that is cleared at the start of each rerun, so during a long research run
+    # the page would lose Quasong's styles and show a full-size croissant at the top.
     with st.container(key="quasong_status"):
+        st.markdown(STYLE, unsafe_allow_html=True)
         state["_quasong_slot"] = st.empty()
+    state["_quasong_styled"] = True
     state["_quasong_slot"].markdown(_status_html(state.get("quasong_status", DEFAULT_STATUS)),
                                     unsafe_allow_html=True)
 
@@ -648,6 +654,19 @@ def say(state, kind: str, text: str, toast: bool = False, once: str | None = Non
             pass
     if toast:
         st.toast(text, icon=STATUSES.get(kind, STATUSES["idle"])[2])
+    if toast or kind in ("celebrate", "worried", "error"):  # worth keeping in the page's activity log
+        log = state.setdefault("activity", [])
+        log.insert(0, {"kind": kind, "text": text, "icon": status_icon(kind), "at": time.strftime("%H:%M:%S")})
+        state["activity_count"] = state.get("activity_count", 0) + 1
+        del log[ACTIVITY_LIMIT:]
+
+
+ACTIVITY_LIMIT = 30
+
+
+def status_icon(kind: str) -> str:
+    """The emoji the page uses for a status in notifications and the activity log."""
+    return STATUSES.get(kind, STATUSES["idle"])[2]
 
 
 def unsay(state, once: str) -> None:

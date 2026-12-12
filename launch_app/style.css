@@ -104,3 +104,82 @@ header[data-testid="stHeader"] { background: transparent; }
 [class*="st-key-card"] h4 { font-size: 1.2rem !important; line-height: 1.25; padding: 0 0 .2rem; }
 [class*="st-key-card"] [data-testid="stCheckbox"] label p { font-weight: 600; color: #C4532F; }
 .tp-hero .tp-logo svg { width: 30px; height: 30px; }
+
+/* Keep the four numbers readable when the business sidebar is expanded. */
+.st-key-investment-panel [data-testid="stMetric"] {
+  container-type: inline-size;
+  padding: .65rem;
+}
+.st-key-investment-panel [data-testid="stMetricValue"] p {
+  font-size: clamp(1rem, 17cqi, 1.55rem);
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  [data-testid="stMainBlockContainer"] { padding-inline: 2rem 6.5rem; }
+}
+body:not(:has(.st-key-quasong_bubble:hover)) .qs-say {
+  animation: tp-hint 5s forwards;
+}
+@keyframes tp-hint { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- right sidebar: investment and payback (mirrors the left sidebar) ---------- */
+@media (min-width: 1100px) {
+  .st-key-investment-panel {
+    position: fixed !important; top: 0; right: 0; bottom: 0; z-index: 999990;
+    width: 360px !important; overflow-y: auto; overscroll-behavior: contain;
+    padding: 3.2rem 1.4rem 2rem !important;
+    background: #F3EBDF; border-left: 1px solid #E0D2BF;
+    box-shadow: -6px 0 18px rgba(42, 31, 26, .04);
+  }
+  /* leave room for it, the way the page leaves room for the left sidebar */
+  [data-testid="stMainBlockContainer"]:has(.st-key-investment-panel) {
+    max-width: none; padding-right: calc(360px + 2.5rem) !important;
+  }
+}
+@media (max-width: 1099px) {
+  .st-key-investment-panel {
+    background: #F3EBDF; border: 1px solid #E0D2BF; border-radius: 1rem; padding: 1rem 1.1rem;
+  }
+}
+/* section titles in the same small terracotta capitals as the left sidebar */
+.st-key-investment-panel h3 {
+  font-family: "Inter", sans-serif !important; text-transform: uppercase; letter-spacing: .08em;
+  font-size: .78rem !important; font-weight: 700; color: #C4532F; padding: 0;
+}
+.st-key-investment-panel [data-testid="stCaptionContainer"] { color: #7A685B; }
+.st-key-investment-panel [data-testid="stMetric"] { background: #FBF7F1; }
+.st-key-investment-panel [data-testid="stExpander"] details { background: #FBF7F1; }
+
+/* the tab that reopens it, on the right edge */
+.st-key-money-tab {
+  position: fixed !important; top: 42%; right: 0; z-index: 999991; width: auto !important;
+}
+.st-key-money-tab button {
+  border-radius: 999px 0 0 999px !important; border-right: none !important;
+  background: #C4532F !important; color: #fff !important;
+  box-shadow: -4px 4px 14px rgba(196, 83, 47, .25);
+}
+
+/* ---------- status strip and step statuses (what is going on, at a glance) ---------- */
+.tp-statusbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.tp-chip {
+  padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  background: #FFFFFF; border: 1px solid #E6DACA; color: #6B5A4E;
+}
+.tp-chip.ok { background: #E9F2EC; border-color: #BFD9C8; color: #2F6446; }
+.tp-chip.warn { background: #FBF0DD; border-color: #EBD3A8; color: #8A5A12; }
+.tp-chip.run { background: #E6EEF4; border-color: #B9CCDB; color: #2E5874; animation: tp-pulse 1.4s ease-in-out infinite; }
+.tp-latest { font-size: .85rem; color: #6B5A4E; margin-left: .3rem; }
+.tp-latest small { color: #9C8B7E; margin-left: .3rem; }
+@keyframes tp-pulse { 50% { opacity: .55; } }
+.tp-metro .note { font-size: .74rem; margin-top: .1rem; color: #9C8B7E; }
+.tp-metro .stop.ready .dot { background: #E9F2EC; border-color: #3F7D58; color: #3F7D58; }
+.tp-metro .stop.ready .note { color: #3F7D58; }
+.tp-metro .stop.stale .dot { background: #FBF0DD; border-color: #D98A2B; color: #B86E14; }
+.tp-metro .stop.stale .note { color: #B86E14; font-weight: 600; }
+.tp-metro .stop.running .dot { border-color: #3D6E8F; color: #3D6E8F; animation: tp-ring 1.2s ease-in-out infinite; }
+.tp-metro .stop.running .note { color: #3D6E8F; font-weight: 600; }
+@keyframes tp-ring { 50% { box-shadow: 0 0 0 8px rgba(61, 110, 143, .18); } }
+.tp-metro .stop.ready, .tp-metro .stop.stale, .tp-metro .stop.running { color: #2A1F1A; }

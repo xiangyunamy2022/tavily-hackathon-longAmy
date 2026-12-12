@@ -524,3 +524,24 @@ so each side knows the other's progress without asking.
 - For the other person: the uncommitted app.py, planner.py, README and style.css changes on
   Long's machine are not in this push. Longer header status lines push the window's
   minimize button onto its own row; shorter lines would keep it beside the croissant.
+
+## 2026-12-12 12:50 PT · Long via Claude
+- Did: **Investment and payback is now a right-hand sidebar that mirrors the left one.**
+  Pinned to the right edge, full height, scrolls on its own, same latte background and
+  terracotta section capitals as the left sidebar; the page leaves room for it. Open by
+  default on every stage; ✕ closes it and a "Payback" tab on the right edge reopens it.
+  Under 1100px wide it sits under the page as a card. The panel's contents are Amy's,
+  unchanged.
+- Files: launch_app/app.py, launch_app/style.css, launch_app/test_demo.py (now committed;
+  the "open the panel" check became "starts open, closes, reopens from the tab"), and
+  launch_app/companion.py and launch_app/planner.py, because the current app.py imports
+  `status_icon` from the new companion.py.
+- Status: working. These five files were checked together in a clean worktree of 389128b:
+  test_demo.py 4/4 OK, and an AppTest click-through of all four stages (persona picks,
+  weights, chosen site, ticks kept across Back/Next; rent and budget checks) with no
+  errors. Browser screenshots at 1600px with the panel open and closed.
+- Next: bug fixes only.
+- For the other person: Long's other Claude session was still editing app.py and
+  companion.py at 12:48; this push is a snapshot of those files at 12:49. README.md,
+  launch_app/README.md, PITCH.md, output/ and cache/customer.json were left uncommitted.
+  On stage 3 the panel and the main money section show the same figures side by side.

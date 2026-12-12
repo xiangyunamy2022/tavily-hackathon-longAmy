@@ -625,7 +625,7 @@ def profile_text(customer: dict) -> str:
 
 if __name__ == "__main__":
     # uv run launch_app/planner.py [customer|site|checklist|expand|all] [--no-save]
-    # Each result is saved to launch_app/cache/<step>.json, the page's demo backup.
+    # Each run updates cache/<step>.json. The fixed demo in demo/ is independent.
     # `all` chains the steps: the customer profile feeds site and expand, the top site feeds the rest.
     from pathlib import Path
 
@@ -636,7 +636,7 @@ if __name__ == "__main__":
     here = Path(__file__).resolve().parent
     load_dotenv(here.parent / ".env")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    save = "--no-save" not in sys.argv  # saved by default: cache/ is the demo backup
+    save = "--no-save" not in sys.argv
     which = args[0] if args else "customer"
     steps = list(STEP_TASKS) if which == "all" else [which]  # picks up new steps automatically
 

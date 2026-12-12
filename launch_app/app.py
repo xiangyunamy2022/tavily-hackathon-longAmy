@@ -12,13 +12,14 @@ import html
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 import pydeck as pdk
 import streamlit as st
 from dotenv import load_dotenv
 
-from companion import quasong_status_slot, render_companion, say, unsay
+from companion import quasong_status_slot, render_companion, say, status_icon, unsay
 from planner import USE_CASES, run_step
 from scoring import CRITERIA, DEFAULT_WEIGHTS, budget_totals, payback, rank
 
@@ -29,6 +30,7 @@ SAMPLES = HERE / "sample_results"  # made-up data for building the page
 load_dotenv(HERE.parent / ".env")
 
 STAGES = ["Find customers", "Find a site", "Launch checklist", "Expand"]
+STEP_KEYS = ["customer", "site", "checklist", "expand"]
 STEP_NAMES = {"customer": "customer profile", "site": "neighborhood scores",
               "checklist": "launch checklist", "expand": "expansion plan"}
 
@@ -80,9 +82,15 @@ def get_result(step: str, inputs: dict, live: bool) -> dict | None:
     name = STEP_NAMES[step]
     if live:
         say(state, "searching", f"Researching your {name} on the live web. About 1–2 minutes…", toast=True)
+        draw_progress(running=step)
+        started, lookups = time.time(), [0]
 
         def progress(line: str) -> None:  # each Tavily lookup shows in the panel and in Quasong's bubble
+            lookups[0] += 1
+            took = int(time.time() - started)
             status.write(line)
+            status.update(label=f"Researching your {name}… {lookups[0]} lookups · {took // 60}:{took % 60:02d}")
+            draw_progress(running=step, detail=f"{lookups[0]} lookups · {took // 60}:{took % 60:02d} · {line}")
             say(state, "searching", line)
 
         with st.status("Researching with Claude and Tavily…", expanded=True) as status:
@@ -93,8 +101,11 @@ def get_result(step: str, inputs: dict, live: bool) -> dict | None:
                 st.error(f"{type(exc).__name__}: {exc}")
                 say(state, "error", f"The {name} research hit a snag ({type(exc).__name__}). "
                     "Try again, or switch to Saved results.", toast=True)
+                draw_progress()
                 return None
-            status.update(label="Research complete", state="complete", expanded=False)
+            took = int(time.time() - started)
+            status.update(label=f"Research complete: {lookups[0]} lookups in {took // 60}:{took % 60:02d}",
+                          state="complete", expanded=False)
         CACHE.mkdir(exist_ok=True)
         (CACHE / f"{step}.json").write_text(json.dumps(result, indent=2))
         n = len(result.get("meta", {}).get("searches", []))
@@ -147,7 +158,7 @@ def show_meta(result: dict, current: dict | None = None) -> None:
         )
         st.warning(f"These results were made before you changed: {changed}. {rerun}")
         say(state, "worried", f"Heads up: these results are older than your change to {changed}.",
-            toast=True, once=f"stale-{stage}")
+            once=f"stale-{stage}")  # the page-wide "out of date" notice is the toast
     else:
         unsay(state, f"stale-{stage}")
     used = meta.get("inputs", {})
@@ -163,20 +174,80 @@ def show_meta(result: dict, current: dict | None = None) -> None:
             st.markdown(f"- `{s['tool'].replace('tavily_', '')}` {detail}")
 
 
-def metro_line(stops: list[str], current: int, all_done: bool = False) -> None:
-    """Draw a metro line: one numbered stop per stage, done stops ticked, current one filled."""
+def metro_line(stops: list[str], current: int, all_done: bool = False,
+               states: list[tuple[str, str]] | None = None, where=None) -> None:
+    """Draw a metro line: one numbered stop per stage, current one filled. Without `states`,
+    stops before the current one are ticked; with them, each stop shows its own status
+    (ready, stale, running, todo) and a short note under its name."""
     parts = []
     for i, name in enumerate(stops):
-        done = all_done or i < current
-        status = "done" if done else ("now" if i == current else "")
+        if states:
+            kind, note = states[i]
+        else:
+            kind, note = ("done" if all_done or i < current else ""), ""
+        cls = f"{kind} now" if i == current else kind
         if i:
             parts.append(f'<div class="seg {"on" if i <= current or all_done else ""}"></div>')
-        mark = "✓" if done else str(i + 1)
+        mark = {"done": "✓", "ready": "✓", "stale": "!", "running": "…"}.get(kind, str(i + 1))
+        note_html = f'<div class="note">{html.escape(note)}</div>' if note else ""
         parts.append(
-            f'<div class="stop {status}"><div class="dot">{mark}</div>'
-            f'<div class="name">{html.escape(name)}</div></div>'
+            f'<div class="stop {cls}"><div class="dot">{mark}</div>'
+            f'<div class="name">{html.escape(name)}</div>{note_html}</div>'
         )
-    st.markdown(f'<div class="tp-metro">{"".join(parts)}</div>', unsafe_allow_html=True)
+    (where or st).markdown(f'<div class="tp-metro">{"".join(parts)}</div>', unsafe_allow_html=True)
+
+
+def step_states(running: str | None = None) -> list[tuple[str, str]]:
+    """Each step's status for the progress line: running, not run, out of date, or ready."""
+    chosen = state.get("chosen") or (neighborhoods[0] if neighborhoods else "")
+    out = []
+    for key in STEP_KEYS:
+        result = state.get(key)
+        meta = (result or {}).get("meta", {})
+        made_for = meta.get("inputs", {}).get("neighborhood")
+        if key == running:
+            out.append(("running", "Researching…"))
+        elif not result:
+            out.append(("todo", "Not run yet"))
+        elif stale_note(result, base) or (key in ("checklist", "expand") and made_for and made_for != chosen):
+            out.append(("stale", "Out of date"))
+        elif meta.get("sample"):
+            out.append(("ready", "Sample data"))
+        else:
+            out.append(("ready", f"Ready · {len(meta.get('searches', []))} lookups"))
+    return out
+
+
+def draw_progress(running: str | None = None, detail: str = "") -> None:
+    """The status strip (steps ready, out of date, latest news, activity log) and the
+    progress line. Drawn at the top, redrawn while research runs and at the end of the page."""
+    states = step_states(running)
+    ready = sum(k == "ready" for k, _ in states)
+    stale = sum(k == "stale" for k, _ in states)
+    chips = [f'<span class="tp-chip ok">✓ {ready} of {len(states)} steps ready</span>']
+    if stale:
+        chips.append(f'<span class="tp-chip warn">! {stale} out of date</span>')
+    if running:
+        chips.append(f'<span class="tp-chip run">● Researching your {STEP_NAMES[running]}…</span>')
+    log = state.get("activity", [])
+    if running and detail:  # live progress at the top, so nobody has to scroll to the panel
+        chips.append(f'<span class="tp-latest">{html.escape(detail)}</span>')
+    elif log:
+        last = log[0]
+        chips.append(f'<span class="tp-latest">{last["icon"]} {html.escape(last["text"])} '
+                     f'<small>{last["at"][:5]}</small></span>')
+    with STATUS_BAR.container():
+        left, right = st.columns([5, 1], vertical_alignment="center")
+        left.markdown(f'<div class="tp-statusbar">{"".join(chips)}</div>', unsafe_allow_html=True)
+        new = state.get("activity_count", 0) - state.get("activity_seen", 0)
+        with right.popover(f"🔔 {new}" if new > 0 else "🔔", use_container_width=True,
+                           help="What happened on this page"):
+            st.markdown("**What happened on this page**")
+            if not log:
+                st.caption("Nothing yet. Research, ticks and warnings will show here.")
+            for item in log:
+                st.markdown(f"`{item['at'][:5]}` {item['icon']} {item['text']}")
+    metro_line(STAGES, state["stage"], states=states, where=METRO)
 
 
 def step_header(number: int, title: str, subtitle: str) -> None:
@@ -293,10 +364,10 @@ def preferences_text(budget: str, rent: int, seats: int, must: list[str], serve:
 def weight_controls() -> dict:
     """Sliders for what matters most, beside the ranking they change."""
     with st.expander("What matters most to you? Move a slider and the ranking updates with no new search", expanded=True):
-        cols = st.columns(len(CRITERIA) + 1)
+        cols = [*st.columns(2), *st.columns(2)] if state["money_open"] else st.columns(len(CRITERIA))
         for col, (name, desc) in zip(cols, CRITERIA.items()):
             col.slider(name.title(), 0, 100, step=5, help=desc, key=f"w_{name}")
-        cols[-1].button("Reset", help="Back to the default weights", on_click=lambda: state.update(
+        st.button("Reset", help="Back to the default weights", on_click=lambda: state.update(
             {f"w_{name}": value for name, value in DEFAULT_WEIGHTS.items()}
         ))
         weights = {name: state[f"w_{name}"] for name in CRITERIA}
@@ -364,27 +435,31 @@ def show_money(budget: dict, rent_limit: int = 0, budget_cap: int | None = None)
     lines = budget.get("lines", []) if isinstance(budget, dict) else []
     totals = budget_totals(lines)
     start_low, start_high = totals["one_time"]
-    month_low, month_high = totals["monthly"]
     researched_spend = budget.get("average_spend", 0) if isinstance(budget, dict) else 0
 
-    st.subheader("How much to invest, and when you earn it back")
+    compact = state["money_open"]
+    if not compact:
+        st.subheader("How much to invest, and when you earn it back")
     if not lines:
         st.caption("No researched cost figures in this result yet. Enter your own estimates.")
     if not researched_spend:
         st.caption("The initial $9 spend per visit is an assumption. Enter your own estimate.")
-    state.setdefault("money-investment", int((start_low + start_high) / 2))
-    state.setdefault("money-monthly", int((month_low + month_high) / 2))
-    state.setdefault("money-spend", float(researched_spend or 9.0))
+    state.setdefault("money-spend", float(researched_spend if researched_spend > 0 else 9.0))
     state.setdefault("money-customers", 220)
     state.setdefault("money-days", 26)
     state.setdefault("money-goods", 30)
-    a, b, c = st.columns(3)
+    if compact:
+        customers = st.slider("Customers per day", 20, 600, key="money-customers")
+        controls = st.expander("Your assumptions")
+        a = b = c = e = f = controls
+    else:
+        a, b, c = st.columns(3)
+        d, e, f = st.columns(3)
+        customers = d.slider("Customers per day", 20, 600, key="money-customers")
     investment = a.number_input("Start-up investment ($)", 0, step=10_000, key="money-investment")
     monthly_costs = b.number_input("Monthly running costs ($)", 0, step=1_000, key="money-monthly",
                                    help="Fixed costs only. Ingredients are deducted separately.")
     spend = c.number_input("Average spend per visit ($)", 0.01, step=0.5, key="money-spend")
-    d, e, f = st.columns(3)
-    customers = d.slider("Customers per day", 20, 600, step=1, key="money-customers")
     days = e.slider("Days open per month", 20, 31, key="money-days")
     goods = f.slider("Cost of ingredients (% of sales)", 15, 50, key="money-goods")
 
@@ -422,7 +497,7 @@ def show_money(budget: dict, rent_limit: int = 0, budget_cap: int | None = None)
                 f"{result['months']:.0f} months.")
         said["payback_months"] = round(result["months"])
     if monthly_costs:
-        m1, m2, m3, m4 = st.columns(4)
+        m1, m2, m3, m4 = (*st.columns(2), *st.columns(2)) if compact else st.columns(4)
         m2.metric("Monthly profit", money(result["profit"]))
         if result["months"]:
             m3.metric("Earned back in", f"{result['months']:.0f} months",
@@ -432,18 +507,17 @@ def show_money(budget: dict, rent_limit: int = 0, budget_cap: int | None = None)
                       delta_color="off")
     else:
         m1, m4 = st.columns(2)
-    m1.metric("To invest", money(investment),
-              f"{money(start_low)} to {money(start_high)} researched" if start_high else None,
-              delta_color="off")
-    m4.metric("In-person visits a month", f"{result['visits']:,.0f}")
+    m1.metric("To invest", money(investment))
+    m4.metric("Visits a month" if compact else "In-person visits a month", f"{result['visits']:,.0f}")
     check_limits(lines, investment, rent_limit, budget_cap)
     st.caption(
         "Break-even covers monthly bills and ingredients. Payback also recovers the opening investment. "
-        "Costs start at the midpoint of the ranges below. Adjust the assumptions to include any "
-        "missing expenses. Estimates only."
+        "Costs combine research midpoints with editable assumptions. Estimates only."
     )
     if lines:
         with st.expander(f"Where the cost figures come from ({len(lines)})"):
+            if start_high:
+                st.caption(f"Researched opening costs range from {money(start_low)} to {money(start_high)}.")
             for kind, title in (("one_time", "One-time"), ("monthly", "Monthly")):
                 for line in (l for l in lines if l["kind"] == kind):
                     amount = money(line["low"])
@@ -492,7 +566,7 @@ def saved(step: str) -> dict:
     """This session's result for a step, else the last saved one, else nothing."""
     if state.get(step):
         return state[step]
-    for folder in (CACHE, SAMPLES):
+    for folder in (DEMO, CACHE, SAMPLES):
         path = folder / f"{step}.json"
         if path.exists():
             return json.loads(path.read_text())
@@ -534,8 +608,11 @@ def cost_rows(budget: dict) -> list[dict]:
             "assumed": False,
         })
     covered = {(r["category"], r["when"]) for r in rows}
+    has_fixed = any(r["when"] == "Monthly" and r["amount"] > 0 for r in rows)
     for category, item, when, amount in DEFAULT_COSTS:
         if (category, when) not in covered:
+            if when == "Monthly" and not has_fixed:
+                amount = 0
             rows.append({"category": category, "item": item, "when": when, "amount": amount,
                          "source": "", "assumed": True})
     order = {c: i for i, c in enumerate(COST_CATEGORIES)}
@@ -573,82 +650,61 @@ def cost_bars(title: str, rows: list[dict]) -> None:
     st.markdown("".join(parts), unsafe_allow_html=True)
 
 
-def kept(name: str, default):
-    """A panel setting that survives closing and reopening the panel."""
-    return state.setdefault("money", {}).setdefault(name, default)
-
-
 def money_panel() -> None:
-    """Investment and payback: four numbers on top, everything else one click away."""
+    """Use one budget for the main calculator, the optional breakdown and Quasong."""
     plan = saved("checklist")
-    budget = plan.get("budget", {}) if isinstance(plan.get("budget"), dict) else {}
-    stamp = plan.get("meta", {}).get("generated_at", "")
-    if state.get("costs_for") != stamp:  # a new stage 3 result: start again from its figures
+    meta = plan.get("meta", {})
+    made_for = meta.get("inputs", {}).get("neighborhood")
+    if state["money_open"]:
+        title, close = st.columns([6, 1], vertical_alignment="center")
+        title.subheader("Investment and payback")
+        if close.button("✕", key="close-money", help="Close this panel"):
+            state["money_open"] = False
+            st.rerun()
+        if made_for:
+            st.caption(f"{made_for} · Estimates include editable assumptions.")
+    first_site = state.get("chosen") or (chosen if stage >= 2 else None)
+    if made_for and first_site and made_for != first_site:
+        st.warning(f"These costs cover {made_for}. Select {made_for} or research the new site in step 3.")
+        state.pop("page_money", None)
+        return
+
+    budget = plan.get("budget") or {}
+    stamp = (meta.get("generated_at"), made_for, budget)
+    if state.get("costs_for") != stamp:
+        forget("money-")
+        forget("cost-")
         state["costs"], state["costs_for"] = cost_rows(budget), stamp
-    costs, settings = state["costs"], state.setdefault("money", {})
-
-    title, close = st.columns([6, 1], vertical_alignment="center")
-    title.subheader("Investment and payback")
-    if close.button("✕", key="close-money", help="Close this panel"):
-        state["money_open"] = False
-        st.rerun()
-    numbers = st.container()  # filled below, once the inputs have been read
-
-    settings["customers"] = st.slider("Customers per day", 20, 600, kept("customers", 220), step=10)
-    with st.expander("Your assumptions"):
-        settings["spend"] = st.number_input(
-            "Spend per visit ($)", 1.0, 100.0,
-            kept("spend", float(budget.get("average_spend") or 9.0)), step=0.5)
-        settings["days"] = st.slider("Days open a month", 20, 31, kept("days", 26))
-        settings["goods"] = st.slider("Ingredients and materials (% of sales)", 15, 50, kept("goods", 30))
-        for line in budget.get("lines", []):
-            if line["kind"] == "monthly" and re.search(r"\b(ingredient|suppl|stock)", line["label"].lower()):
-                st.caption(
-                    f"Research found {money(line['low'])} to {money(line['high'])} a month for "
-                    f"{line['label'].lower()}{link(line.get('source', ''))}. The panel uses a share "
-                    "of sales instead, so this cost grows with your customers and is not counted twice."
-                )
-
+    costs = state["costs"]
+    added = state.pop("recalculate_costs", None)
+    if added:
+        state.pop("money-monthly" if added == "Monthly" else "money-investment", None)
+    # Apply a line edit before drawing the calculator, including on the first rerun.
+    for i, row in enumerate(costs):
+        amount = state.get(f"cost-{i}", row["amount"])
+        if amount != row["amount"]:
+            row.update(amount=amount, assumed=False)
+            state.pop("money-monthly" if row["when"] == "Monthly" else "money-investment", None)
     investment = sum(r["amount"] for r in costs if r["when"] == "One-time")
     fixed = sum(r["amount"] for r in costs if r["when"] == "Monthly")
-    result = payback(investment, settings["customers"], settings["spend"], settings["days"],
-                     settings["goods"], fixed)
-    ingredients = result["revenue"] * settings["goods"] / 100
-    state["page_money"] = {  # what the panel shows, so Quasong can talk about "my numbers"
-        "startup_investment": round(investment), "monthly_running_costs": round(fixed),
-        "spend_per_visit": settings["spend"], "customers_per_day": settings["customers"],
-        "days_open_per_month": settings["days"], "ingredients_pct_of_sales": settings["goods"],
-        "monthly_revenue": round(result["revenue"]),
-        "monthly_profit": round(result["profit"]) if result["profit"] is not None else None,
-        "months_to_earn_back": round(result["months"], 1) if result["months"] else (
-            "no investment entered yet" if not investment else "never at these numbers"),
-        "cost_lines": [
-            {"item": r["item"], "category": r["category"], "when": r["when"],
-             "amount": round(r["amount"]), "placeholder_not_research": r["assumed"]}
-            for r in costs[:40]
-        ],
-    }
-
-    with numbers:
-        m1, m2 = st.columns(2)
-        m1.metric("To invest", money(investment))
-        if result["months"]:
-            m2.metric("Earned back in", f"{result['months']:.0f} months",
-                      f"{result['months'] / 12:.1f} years", delta_color="off")
-        else:
-            m2.metric("Earned back in", "Not at these numbers")
-        m3, m4 = st.columns(2)
-        m3.metric("Monthly profit", money(result["profit"] or 0))
-        m4.metric("In-person visits a month", f"{result['visits']:,.0f}")
-        if result.get("break_even_per_day"):
-            st.caption(f"You cover your monthly costs at about {result['break_even_per_day']:,.0f} customers a day.")
-
-    with st.expander(f"Where the money goes · {money(investment)} to open, "
-                     f"{money(fixed + ingredients)} a month"):
+    state.setdefault("money-investment", investment)
+    state.setdefault("money-monthly", fixed)
+    show_money(budget, rent_limit, BUDGETS[budget_choice])
+    snapshot = state["page_money"]
+    snapshot["cost_lines"] = [{k: v for k, v in row.items() if k != "source"} for row in costs[:40]]
+    ingredients = snapshot["monthly_revenue"] * snapshot["ingredients_pct_of_sales"] / 100
+    custom = (snapshot["startup_investment"], snapshot["monthly_running_costs"]) != (investment, fixed)
+    title = "Where the money goes"
+    if not custom and fixed:
+        title += f" · {money(investment)} to open, {money(fixed + ingredients)} a month"
+    with st.expander(title):
+        if custom:
+            st.caption("The calculator uses your custom totals. Editing a line below restores the "
+                       "itemized total for that category.")
         cost_bars("To open", [r for r in costs if r["when"] == "One-time"])
         cost_bars("Every month", [r for r in costs if r["when"] == "Monthly"] + [{
             "category": "Ingredients and materials", "amount": round(ingredients),
-            "item": f"{settings['goods']}% of sales",
+            "item": f"{snapshot['ingredients_pct_of_sales']}% of sales",
         }])
         if any(r["assumed"] for r in costs):
             st.caption("Lines marked (assumption) are placeholders, not research. Replace them with your own quotes.")
@@ -656,7 +712,7 @@ def money_panel() -> None:
             for i, row in enumerate(costs):
                 row["amount"] = st.number_input(
                     f"{CATEGORY_LOOK[row['category']][0]} {row['item']} ({row['when'].lower()})",
-                    0, 5_000_000, int(row["amount"]), step=500, key=f"cost-{stamp}-{i}")
+                    0, 5_000_000, int(row["amount"]), step=500, key=f"cost-{i}")
             with st.form("add-cost", clear_on_submit=True, border=False):
                 st.markdown("**Name your own cost**")
                 name = st.text_input("Name", placeholder="e.g. Board games and books")
@@ -665,12 +721,10 @@ def money_panel() -> None:
                 when = c2.selectbox("When", ["Monthly", "One-time"])
                 category = st.selectbox("Category", COST_CATEGORIES, index=len(COST_CATEGORIES) - 1)
                 if st.form_submit_button("Add") and name.strip() and amount:
+                    state["recalculate_costs"] = when
                     costs.append({"category": category, "item": name.strip(), "when": when,
                                   "amount": amount, "source": "", "assumed": False})
                     st.rerun()
-        cited = [r for r in costs if r["source"]]
-        if cited:
-            st.markdown("Sources: " + ", ".join(f"[{r['item']}]({r['source']})" for r in cited))
 
     suppliers = [i for s in plan.get("sections", []) if "supplier" in s["stage"].lower()
                  for i in s["items"]]
@@ -809,25 +863,25 @@ else:  # the mission banner: first thing on every stage, closable
         state["mission_closed"] = True
         st.rerun()
 
-state.setdefault("money_open", False)  # Amy's side panel; stage 3 shows the main money view
-if state["money_open"]:
-    main, side = st.columns([3, 2], gap="large")
-    with side.container(border=True):
-        money_panel()
-else:
-    main = st.container()
-    if st.button("Investment and payback breakdown", icon=":material/payments:"):
-        state["money_open"] = True
-        st.rerun()
+# Amy's investment and payback panel, drawn as a right-hand sidebar that mirrors the left one
+# (pinned and styled in style.css). Open by default; a tab on the right edge reopens it.
+state.setdefault("money_open", True)
+main = st.container()
+if not state["money_open"]:
+    with st.container(key="money-tab"):
+        if st.button("Payback", icon=":material/payments:", key="open-money",
+                     help="Open the investment and payback panel"):
+            state["money_open"] = True
+            st.rerun()
 
 with main:
     # -------------------------------------------------------------- progress line
 
-    metro_line(STAGES, state["stage"])
+    STATUS_BAR, METRO = st.empty(), st.empty()  # filled by draw_progress()
+    draw_progress()
     st.divider()
 
     stage = state["stage"]
-    STEP_KEYS = ["customer", "site", "checklist", "expand"]
     STAGE_HINTS = [
         "Step 1: I'll narrate every search while I profile your customers.",
         "Step 2: move the sliders and I'll shout if your top pick changes.",
@@ -851,7 +905,7 @@ with main:
             show_meta(cust, base)
             fit = cust["concept_fit"]
             left, right = st.columns([1, 3])
-            left.metric("Fit with your mission", f"{fit['score']} / 5")
+            left.metric("Mission fit", f"{fit['score']} / 5")
             with right:
                 headline(cust["summary"], 2)
             better = cust.get("suggested_use_case")
@@ -948,9 +1002,6 @@ with main:
         if run_button("Build my launch checklist", disabled=not chosen):
             result = get_result("checklist", {**base, "neighborhood": chosen}, live)
             if result:
-                if result != state.get("checklist"):
-                    forget("money-")
-                    state.pop("page_money", None)
                 state["checklist"] = result
                 forget("check-")
         if state.get("checklist"):
@@ -961,8 +1012,8 @@ with main:
                 again = "Build it again." if live else "The saved demo only has this one."
                 st.warning(f"This checklist covers {made_for}. You selected {chosen}. {again}")
                 state.pop("page_money", None)
-            else:
-                show_money(plan.get("budget", {}), rent_limit, BUDGETS[budget_choice])
+            elif not state["money_open"]:
+                money_panel()
             st.subheader("What to do, in order")
             headline(plan["summary"], 1)
             keys = [f"check-{s}-{i}" for s, sec in enumerate(plan["sections"]) for i in range(len(sec["items"]))]
@@ -1031,17 +1082,31 @@ with main:
     # ----------------------------------------------------------------- navigation
 
     st.divider()
-    back, note, forward = st.columns([1, 4, 1.4])
+    if stage < len(STAGES) - 1 and not state.get(STEP_KEYS[stage]):
+        st.caption("You can skip ahead, but the next step uses this step's result.")
+    back, forward = st.columns([1, 1.25])
     if stage > 0 and back.button(f"← {STAGES[stage - 1]}"):
         state["stage"] -= 1
         st.rerun()
     if stage < len(STAGES) - 1:
-        if not state.get(STEP_KEYS[stage]):
-            note.caption("You can skip ahead, but the next step uses this step's result.")
         if forward.button(f"Next: {STAGES[stage + 1]} →", type="primary"):
             state["stage"] += 1
             st.rerun()
 
+    stale_steps = [STAGES[i] for i, (kind, _) in enumerate(step_states()) if kind == "stale"]
+    if stale_steps:
+        say(state, "worried", f"Your inputs changed, so {len(stale_steps)} step"
+            f"{'s are' if len(stale_steps) > 1 else ' is'} out of date: {', '.join(stale_steps)}.",
+            toast=True, once="stale-steps")
+    else:
+        unsay(state, "stale-steps")
+    draw_progress()
+    state["activity_seen"] = state.get("activity_count", 0)  # shown once as "new" in the bell
+
+
+if state["money_open"]:
+    with st.container(key="investment-panel"):
+        money_panel()
 
 # --------------------------------------------- companion: Quasong, a floating chat bubble
 
