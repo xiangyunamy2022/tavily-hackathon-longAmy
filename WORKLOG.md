@@ -119,3 +119,36 @@ so each side knows the other's progress without asking.
 - For the other person: Long, please read launch_app/DATA_CONTRACT.md, then do the four
   items under "What would help most from the backend now" and log the results here. If
   you change any field name, say so here so the page can follow.
+
+## 2026-12-12 11:25 PT · Amy via Claude
+- Did: first live run. Added both keys to Amy's `.env` (not committed) and ran
+  `uv run launch_app/planner.py customer` with the demo inputs. It finished in 87 seconds
+  with no error: 12 searches and 1 extract, then `submit_result`, inside the 8-turn limit.
+  All contract fields came back: 3 personas with all six keys, 7 community signals,
+  5 traffic drivers, 7 competitor gaps, 4 customer lines, concept fit 4/5. Every item has
+  a source URL, and no names or usernames appear. Saved the result as
+  `launch_app/cache/customer.json`, so the page now shows real data for stage 1.
+  The command-line run now also saves its result to `cache/<step>.json` and prints the
+  time taken (before, only the page saved it, although the contract said `run_step` did).
+- Files: launch_app/planner.py (`__main__` block only), launch_app/cache/customer.json
+- Status: stage 1 working live from the command line. Stages 2 to 4 not yet run live.
+  The page is running locally in live mode but stage 1 has not been clicked through live.
+- Next: Amy runs stage 1 from the page, then checks how the live data looks on the cards.
+- For the other person: Long, backend data the page still needs from you:
+  1. Live runs of `site`, `checklist` and `expand` with the demo inputs
+     (`uv run launch_app/planner.py site`, and so on). Each run now saves to
+     `launch_app/cache/` and prints its time. Please commit those three files; they are
+     the demo backup. Note `site` and `expand` run without a `profile` from the command
+     line, so the page run is the truer test.
+  2. For `site` and `expand`: confirm every candidate has numeric `lat` and `lon` and all
+     four of `demand`, `competition`, `cost`, `feasibility` with integer scores 1 to 5.
+     Without `lat`/`lon` the map pin is not drawn.
+  3. For `checklist`: confirm all six sections come back in the contract's order and that
+     permit items link to official sites (seattle.gov, kingcounty.gov, wa.gov).
+  4. Source quality in `customer`: one competitor gap describes Gearhouse Café but links a
+     postcard.inc page whose address names Basecamp coffee shop. Please check whether the
+     prompt should require that the linked page is the one the claim came from. Several
+     traffic-driver sources are apartment-building blogs and one is Wikipedia; consider
+     steering those toward city, transit or neighborhood-association pages.
+  5. Speed: `customer` took 87 seconds. If any other step goes over two minutes, try
+     `search_depth="basic"` or fewer results and log the new time.

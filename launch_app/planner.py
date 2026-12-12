@@ -450,4 +450,11 @@ if __name__ == "__main__":
 
     load_dotenv(Path(__file__).resolve().parent.parent / ".env")
     which = sys.argv[1] if len(sys.argv) > 1 else "site"
-    print(json.dumps(run_step(which, DEMO_INPUTS, on_event=print), indent=2))
+    started = time.time()
+    text = json.dumps(run_step(which, DEMO_INPUTS, on_event=print), indent=2)
+    print(text)
+    # Save it where the page looks for its backup, so a command-line run is not wasted.
+    cache = Path(__file__).resolve().parent / "cache"
+    cache.mkdir(exist_ok=True)
+    (cache / f"{which}.json").write_text(text)
+    print(f"Saved to cache/{which}.json in {time.time() - started:.0f}s", file=sys.stderr)
