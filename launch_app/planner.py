@@ -158,6 +158,30 @@ RESULT_SCHEMAS = {
                 "items": {"type": "string"},
                 "description": "Two to four likely customer groups, one line each.",
             },
+            "personas": {
+                "type": "array",
+                "description": (
+                    "Three composite customer portraits. Each describes a group, never a "
+                    "real individual: no personal names, usernames or account details."
+                ),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "label": {"type": "string", "description": "e.g. 'The remote worker'."},
+                        "who": {"type": "string", "description": "One sentence on this group."},
+                        "wants": {"type": "string", "description": "What they want from a place like this."},
+                        "gathers_now": {"type": "string", "description": "Where this group meets today, in person or online."},
+                        "reach": {"type": "string", "description": "How the owner can reach them."},
+                        "source": {"type": "string", "description": "URL you retrieved that supports it, or ''."},
+                    },
+                    "required": ["label", "who", "wants", "gathers_now", "reach", "source"],
+                },
+            },
+            "community_signals": {
+                "type": "array",
+                "items": _CITED,
+                "description": "Public community groups, events and forums that show where locals already meet.",
+            },
             "traffic_drivers": {"type": "array", "items": _CITED},
             "competitor_gaps": {
                 "type": "array",
@@ -180,6 +204,8 @@ RESULT_SCHEMAS = {
         },
         "required": [
             "customers",
+            "personas",
+            "community_signals",
             "traffic_drivers",
             "competitor_gaps",
             "concept_fit",
@@ -238,8 +264,13 @@ STEP_TASKS = {
         "candidate neighborhoods: {neighborhoods}. Describe the likely customer groups, "
         "what draws people to these areas (offices, campuses, transit, events, community "
         "groups), and what existing cafés and gathering places are missing according to "
-        "their reviews. Then judge how well the owner's use case fits these customers, and "
-        "suggest a better one only if the evidence points elsewhere."
+        "their reviews. Make it personal: write three composite customer portraits "
+        "(personas). Ground them in public, community-level sources such as neighborhood "
+        "associations, community-group and event listings, local news and public "
+        "neighborhood forums. Describe groups only: never record any individual's name, "
+        "username, post or personal details, and do not look up individual people. Then "
+        "judge how well the owner's use case fits these customers, and suggest a better "
+        "one only if the evidence points elsewhere."
     ),
     "site": (
         "Stage 2, find a site. The customers the owner wants to reach:\n{profile}\n\n"

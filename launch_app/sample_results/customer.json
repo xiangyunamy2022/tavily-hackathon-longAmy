@@ -23,5 +23,37 @@
   "summary": "Sample summary. A real run describes the likely customer.",
   "meta": {
     "sample": true
-  }
+  },
+  "personas": [
+    {
+      "label": "Sample persona A",
+      "who": "Sample: one sentence describing a group of locals.",
+      "wants": "Sample: what they want from the place.",
+      "gathers_now": "Sample: where they meet today.",
+      "reach": "Sample: how to reach them.",
+      "source": "https://example.com/sample"
+    },
+    {
+      "label": "Sample persona B",
+      "who": "Sample: one sentence describing a group of locals.",
+      "wants": "Sample: what they want from the place.",
+      "gathers_now": "Sample: where they meet today.",
+      "reach": "Sample: how to reach them.",
+      "source": "https://example.com/sample"
+    },
+    {
+      "label": "Sample persona C",
+      "who": "Sample: one sentence describing a group of locals.",
+      "wants": "Sample: what they want from the place.",
+      "gathers_now": "Sample: where they meet today.",
+      "reach": "Sample: how to reach them.",
+      "source": "https://example.com/sample"
+    }
+  ],
+  "community_signals": [
+    {
+      "text": "Sample: a community group or event listing would be named here.",
+      "source": "https://example.com/sample"
+    }
+  ]
 }

@@ -89,3 +89,19 @@ so each side knows the other's progress without asking.
 - Next: Amy adds API keys and runs stage 1 live.
 - For the other person: Long, pull before touching planner.py; its steps and schemas
   changed. First live test is now `uv run launch_app/planner.py customer`.
+
+## 2026-12-12 11:30 PT · Amy via Claude
+- Did: Amy's front-end direction, applied. (1) The page is a step-by-step guide drawn as
+  a metro line: one stop per stage, one stage on screen, "Next step" to move on. (2) Stage 1
+  "Find customers" is personal: three composite persona cards plus "where the community
+  already meets", built from public community-level sources (neighborhood associations,
+  group and event listings, local news, public forums). It describes groups only and
+  never collects any individual's name, username or posts. (3) Stage 2 "Find a site" shows
+  a labelled map and one score card per neighborhood; the table is gone. (4) The expand
+  stage shows the owner's sites as a small metro line.
+- Files: launch_app/app.py, launch_app/planner.py (customer schema gained `personas` and
+  `community_signals`; prompt updated), launch_app/sample_results/customer.json
+- Status: partly working. All four stages pass with sample data. **Still no live run.**
+- Next: Amy adds API keys to .env and runs stage 1 live.
+- For the other person: Long, pull first. If you run `uv run launch_app/planner.py
+  customer`, check that personas come back and that sources are community pages.

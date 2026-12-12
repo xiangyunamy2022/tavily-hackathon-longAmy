@@ -12,7 +12,7 @@ import json
 import os
 from pathlib import Path
 
-import pandas as pd
+import pydeck as pdk
 import streamlit as st
 from dotenv import load_dotenv
 
@@ -82,42 +82,102 @@ def show_meta(result: dict) -> None:
             st.markdown(f"- `{s['tool'].replace('tavily_', '')}` {detail}")
 
 
+def metro_line(stops: list[str], current: int, all_done: bool = False) -> None:
+    """Draw a metro line: one round stop per stage, the current one highlighted."""
+    red, grey = "#E4572E", "#C8C8C8"
+    parts = []
+    for i, name in enumerate(stops):
+        reached = all_done or i <= current
+        if i:
+            parts.append(
+                f'<div style="flex:1;height:6px;margin-top:15px;'
+                f'background:{red if reached else grey}"></div>'
+            )
+        fill = red if (i == current and not all_done) else ("#fff" if not reached else red)
+        ring = red if reached else grey
+        weight = "700" if i == current and not all_done else "400"
+        parts.append(
+            f'<div style="width:150px;text-align:center;opacity:{1 if reached else 0.55}">'
+            f'<div style="width:36px;height:36px;border-radius:50%;margin:0 auto;'
+            f'border:6px solid {ring};background:{fill};box-sizing:border-box"></div>'
+            f'<div style="margin-top:6px;font-weight:{weight}">{name}</div></div>'
+        )
+    st.markdown(
+        f'<div style="display:flex;align-items:flex-start;margin:6px 0 14px">{"".join(parts)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def show_map(ranked: list[dict], first_site: dict | None = None) -> None:
-    """Pins: red = top pick, blue = other candidates, green = the first site."""
+    """Labelled pins: red = top pick, blue = other candidates, green = the first site."""
     pins = [
-        {"lat": c["lat"], "lon": c["lon"], "color": "#d62728" if i == 0 else "#1f77b4"}
-        for i, c in enumerate(ranked)
+        {
+            "name": c["name"],
+            "label": f"{i}. {c['name']}  {c['total']:.1f}/5",
+            "lat": c["lat"],
+            "lon": c["lon"],
+            "color": [214, 39, 40] if i == 1 else [31, 119, 180],
+        }
+        for i, c in enumerate(ranked, start=1)
         if c.get("lat") is not None and c.get("lon") is not None
     ]
     if first_site and first_site.get("lat") is not None:
-        pins.append({"lat": first_site["lat"], "lon": first_site["lon"], "color": "#2ca02c"})
-    if pins:
-        st.map(pd.DataFrame(pins), latitude="lat", longitude="lon", color="color", size=350)
-        legend = "Red: top pick. Blue: other candidates."
-        if first_site:
-            legend += " Green: your first site."
-        st.caption(legend + " Pin positions are approximate.")
+        pins.append(
+            {
+                "name": first_site["name"],
+                "label": f"{first_site['name']} (first site)",
+                "lat": first_site["lat"],
+                "lon": first_site["lon"],
+                "color": [44, 160, 44],
+            }
+        )
+    if not pins:
+        st.caption("No map: this result has no pin positions.")
+        return
+    view = pdk.ViewState(
+        latitude=sum(p["lat"] for p in pins) / len(pins),
+        longitude=sum(p["lon"] for p in pins) / len(pins),
+        zoom=10.5,
+    )
+    layers = [
+        pdk.Layer("ScatterplotLayer", pins, get_position="[lon, lat]", get_fill_color="color",
+                  get_radius=450, pickable=True, opacity=0.85),
+        pdk.Layer("TextLayer", pins, get_position="[lon, lat]", get_text="label", get_size=15,
+                  get_color=[20, 20, 20], get_pixel_offset=[0, -22], background=True,
+                  get_background_color=[255, 255, 255, 220]),
+    ]
+    st.pydeck_chart(pdk.Deck(layers=layers, initial_view_state=view, map_style="light",
+                             tooltip={"text": "{label}"}))
+    legend = "Red: top pick with your weights. Blue: other candidates."
+    if first_site:
+        legend += " Green: your first site."
+    st.caption(legend + " Pin positions are approximate neighborhood centers.")
 
 
 def show_ranking(candidates: list[dict], weights: dict) -> list[dict]:
+    """One card per neighborhood, best first, with a bar per criterion."""
     ranked = rank(candidates, weights)
-    rows = [
-        {
-            "Rank": i,
-            "Neighborhood": c["name"],
-            "Total (1-5)": round(c["total"], 2),
-            **{name.title(): c["scores"][name]["score"] for name in CRITERIA},
-        }
-        for i, c in enumerate(ranked, start=1)
-    ]
-    st.dataframe(rows, hide_index=True)
-    for c in ranked:
-        with st.expander(f"Why {c['name']} scored {c['total']:.2f}"):
+    for col, (i, c) in zip(st.columns(len(ranked) or 1), enumerate(ranked, start=1)):
+        with col.container(border=True):
+            st.markdown(f"**{i}. {c['name']}**")
+            st.markdown(f"### {c['total']:.1f} / 5")
             for name in CRITERIA:
                 s = c["scores"][name]
-                flag = "" if s.get("evidence", True) else " **No evidence found; scored 3.**"
-                st.markdown(f"- **{name.title()} {s['score']}/5:** {s['reason']}{flag}{link(s['source'])}")
+                st.progress(s["score"] / 5, text=f"{name.title()} {s['score']}/5")
+            with st.expander("Why"):
+                for name in CRITERIA:
+                    s = c["scores"][name]
+                    flag = "" if s.get("evidence", True) else " **No evidence found; scored 3.**"
+                    st.markdown(f"**{name.title()}:** {s['reason']}{flag}{link(s['source'])}")
     return ranked
+
+
+def customer_profile(cust: dict | None) -> str:
+    """The stage 1 result as a few lines of text, passed on to stages 2 and 4."""
+    cust = cust or {}
+    lines = [cust.get("summary", ""), *cust.get("customers", [])]
+    lines += [f"{p['label']}: {p['who']} Wants: {p['wants']}" for p in cust.get("personas", [])]
+    return "\n".join(filter(None, lines))
 
 
 def show_cited(title: str, items: list[dict]) -> None:
@@ -167,12 +227,7 @@ st.caption(
 
 # -------------------------------------------------------------- progress line
 
-for i, (col, name) in enumerate(zip(st.columns(len(STAGES)), STAGES)):
-    done = "✓ " if i < state["stage"] else ""
-    if i == state["stage"]:
-        col.markdown(f"#### :red[● {i + 1}. {name}]")
-    else:
-        col.markdown(f"#### :gray[{done}{i + 1}. {name}]")
+metro_line(STAGES, state["stage"])
 st.divider()
 
 stage = state["stage"]
@@ -181,30 +236,42 @@ stage = state["stage"]
 
 if stage == 0:
     st.header("1. Find your customers")
-    st.write("Who will come, what brings them out, and what existing places fail to offer them.")
+    st.write("Who will come, where they already gather, and what existing places fail to offer them.")
     if st.button("Profile my customers", type="primary", disabled=not neighborhoods):
         state["customer"] = get_result("customer", base, live)
     if state.get("customer"):
         cust = state["customer"]
         show_meta(cust)
-        st.markdown("**Likely customers**")
-        for line in cust["customers"]:
-            st.markdown(f"- {line}")
+        st.info(cust["summary"])
+        personas = cust.get("personas", [])
+        if personas:
+            st.markdown("**Meet your customers**")
+            st.caption("Composite portraits built from public, community-level sources. Not real individuals.")
+            for col, p in zip(st.columns(len(personas)), personas):
+                with col.container(border=True):
+                    st.markdown(f"#### {p['label']}")
+                    st.markdown(p["who"])
+                    st.markdown(f"**Wants:** {p['wants']}")
+                    st.markdown(f"**Gathers now:** {p['gathers_now']}")
+                    st.markdown(f"**How to reach them:** {p['reach']}{link(p.get('source', ''))}")
+        else:
+            st.markdown("**Likely customers**")
+            for line in cust["customers"]:
+                st.markdown(f"- {line}")
+        show_cited("Where the community already meets", cust.get("community_signals", []))
         show_cited("What brings people to the area", cust["traffic_drivers"])
         show_cited("What existing places are missing", cust["competitor_gaps"])
         fit = cust["concept_fit"]
         st.markdown(f"**Use case fit {fit['score']}/5:** {fit['reason']}")
         st.markdown(f"**Suggested use case:** {cust['suggested_concept']}")
-        st.info(cust["summary"])
 
 # --------------------------------------------------------------- 2 find a site
 
 elif stage == 1:
     st.header("2. Find a site")
-    st.write("Each neighborhood is scored on demand, competition, cost and feasibility.")
+    st.write("Your candidate neighborhoods on the map, scored on demand, competition, cost and feasibility.")
     if st.button("Score my neighborhoods", type="primary", disabled=len(neighborhoods) < 2):
-        cust = state.get("customer") or {}
-        profile = "\n".join(filter(None, [cust.get("summary", ""), *cust.get("customers", [])]))
+        profile = customer_profile(state.get("customer"))
         state["site"] = get_result("site", {**base, "profile": profile}, live)
     if state.get("site"):
         site = state["site"]
@@ -243,8 +310,7 @@ else:
     st.header("4. Expand to more sites")
     st.write(f"Where to open next after {chosen}, and what to share across sites.")
     if st.button("Plan my next locations", type="primary", disabled=not chosen):
-        cust = state.get("customer") or {}
-        profile = "\n".join(filter(None, [cust.get("summary", ""), *cust.get("customers", [])]))
+        profile = customer_profile(state.get("customer"))
         state["expand"] = get_result(
             "expand", {**base, "neighborhood": chosen, "profile": profile}, live
         )
@@ -254,12 +320,8 @@ else:
         ranked = rank(exp["candidates"], weights)
 
         st.markdown("**Your sites**")
-        track = [(chosen, "Site 1 · first site")] + [
-            (c["name"], f"Site {i} · {'next to open' if i == 2 else 'later'}")
-            for i, c in enumerate(ranked[:2], start=2)
-        ]
-        for col, (name, status) in zip(st.columns(len(track)), track):
-            col.metric(status, name)
+        metro_line([f"Site 1: {chosen}"] + [f"Site {i}: {c['name']}" for i, c in enumerate(ranked[:2], start=2)], 0)
+        st.caption("Site 1 is your first site. Site 2 is the best next location with your weights, site 3 the one after.")
 
         first = next(
             (c for c in (state.get("site") or {}).get("candidates", []) if c["name"] == chosen),
