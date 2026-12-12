@@ -431,3 +431,31 @@ so each side knows the other's progress without asking.
   browser, including a question about "my numbers": `page_money` has the same keys as
   before, and `cost_lines` now comes from the new panel. No backend data needed beyond
   the stage 3 `budget` gap in the 12:21 entry.
+## 2026-12-12 12:29 PT · Long via Claude
+- Did: made the money panel real. (1) **Live budget:** ran `checklist` live for Ballard (the
+  top site in the saved results) and committed cache/checklist.json with a cited `budget`:
+  10 lines, each with a page Tavily returned. One-time costs total **$61,522 to $307,218**
+  (build-out, equipment, King County and Seattle permits, opening stock, deposit). Monthly
+  costs total **$17,000 to $33,700**. Average spend is **$8 per visit** (cited). All six checklist sections
+  are still there. (2) **Bug fix:** the first live run returned no budget and no summary,
+  because Claude's answer was cut off at max_tokens=8000. It is now 16000, and if a submitted
+  result is missing a required field, the engine asks Claude once to resubmit. (3) **Budget
+  rule:** an amount only counts if its source is a page Tavily returned. Unsourced lines are
+  dropped from the totals, low and high are fixed if reversed or negative, and an unsourced
+  average spend becomes 0. (4) `scoring.payback()` now also returns
+  **`break_even_per_day`**: customers a day needed to cover the monthly costs (about 174 at
+  $8, 26 days, 30% ingredients and $25,350 a month).
+- Files: launch_app/planner.py, launch_app/scoring.py, launch_app/cache/checklist.json,
+  WORKLOG.md
+- Status: working. Offline tests cover the resubmit paths and the budget rule. The live run
+  took 89s. The page (your 12:2x money panel, AppTest) shows To invest $188,370, Earned
+  back in 36 months, Monthly profit $5,182, with no errors. Source check on budget lines:
+  6 of 10 confirmed (build-out, equipment, both permit lines, staff, supplies). 4 flagged:
+  opening stock, deposit and utilities (the checker only had the bare label to match), and
+  **rent, a real doubt** (the cited Ballard listing shows NNN $7.92/SF, not the $25-42 in
+  `basis`). Present these figures as estimates.
+- Next: engine frozen. Bug fixes only.
+- For the other person: Amy, `result["break_even_per_day"]` is ready for one more
+  `st.metric` ("Customers a day to break even"), if you want it. A local commit "Quasong"
+  (0320f36) sits on Long's machine on `notlongfen` and is **not** pushed. Whoever owns it
+  should push it themselves.

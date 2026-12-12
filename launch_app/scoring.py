@@ -45,5 +45,8 @@ def payback(investment: float, customers_per_day: float, spend: float, days_per_
     revenue = customers_per_day * spend * days_per_month
     profit = revenue * (1 - cost_of_goods_pct / 100) - monthly_costs
     months = investment / profit if profit > 0 and investment > 0 else None
+    # Break-even: customers a day whose margin just covers the monthly costs.
+    margin_per_customer_day = spend * (1 - cost_of_goods_pct / 100) * days_per_month
+    break_even = monthly_costs / margin_per_customer_day if margin_per_customer_day > 0 else None
     return {"revenue": revenue, "profit": profit, "months": months,
-            "visits": customers_per_day * days_per_month}
+            "visits": customers_per_day * days_per_month, "break_even_per_day": break_even}

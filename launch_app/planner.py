@@ -450,6 +450,19 @@ def _clean(step: str, result: dict, seen: set[str] | None = None) -> dict:
             budget["average_spend"] = 0
         result["budget"] = budget
     check_sources(result)
+    if step == "checklist":  # an amount only counts if its source is a page Tavily returned
+        budget = result["budget"]
+        lines = []
+        for line in budget["lines"]:
+            if not line.get("source"):
+                continue
+            low, high = max(0, line["low"]), max(0, line["high"])
+            line["low"], line["high"] = min(low, high), max(low, high)
+            lines.append(line)
+        budget["lines"] = lines
+        budget["average_spend_source"] = real(budget.get("average_spend_source") or "")
+        if not budget["average_spend_source"]:
+            budget["average_spend"] = 0
     if step == "customer" and not isinstance(result["concept_fit"], dict):
         result["concept_fit"] = {"score": 3, "reason": "No evidence found."}
     return result
@@ -490,6 +503,7 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
     messages: list = [{"role": "user", "content": STEP_TASKS[step].format(**fields)}]
     log: list = []
     seen: set[str] = set()  # every URL Tavily returned; the only ones that may be cited
+    retried = False  # one chance to resubmit an incomplete result
 
     for turn in range(MAX_TURNS):
         last = turn == MAX_TURNS - 1
@@ -505,16 +519,28 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
             )
         response = client.messages.create(
             model=MODEL,
-            max_tokens=8000,
+            max_tokens=16000,  # the checklist with its budget is long; 8000 cut it off
             system=system,
             messages=messages,
             tools=[submit] if last else RESEARCH_TOOLS + [submit],
         )
         messages.append({"role": "assistant", "content": response.content})
         tool_uses = [b for b in response.content if b.type == "tool_use"]
+        resubmit = False
 
         for block in tool_uses:
             if block.name == "submit_result":
+                missing = [k for k in RESULT_SCHEMAS[step]["required"] if k not in block.input]
+                if missing and not retried and not last:  # cut off or incomplete: ask once more
+                    retried = resubmit = True
+                    messages.append({"role": "user", "content": [
+                        {"type": "tool_result", "tool_use_id": b.id, "is_error": True,
+                         "content": (f"Missing required fields: {', '.join(missing)}. Call "
+                                     "submit_result again with every field, keeping it concise.")
+                         if b.id == block.id else "Skipped: resubmit the result first."}
+                        for b in tool_uses
+                    ]})
+                    break
                 result = _clean(step, dict(block.input), seen)
                 result["meta"] = {
                     "step": step,
@@ -524,6 +550,8 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
                     "generated_at": time.strftime("%Y-%m-%d %H:%M"),
                 }
                 return result
+        if resubmit:  # asked Claude to send the full result again
+            continue
 
         if not tool_uses:  # Claude answered in prose; ask for the structured result
             messages.append({"role": "user", "content": "Now call submit_result."})
