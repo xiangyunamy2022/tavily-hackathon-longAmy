@@ -302,3 +302,17 @@ so each side knows the other's progress without asking.
   Columbia City the winner, so the "cost slider up" demo still works, but it needs a
   bigger move than before. Your secrets-to-environment code means planner.py will find the keys on
   the hosted app. This is on `notlongfen`, merged with your 11:36 launch-app.
+
+## 2026-12-12 11:52 PT · Long via Claude
+- Did: Tavily search and extract calls in planner.py now time out after 30s, so one slow
+  page comes back as a tool error and can't stall a live run on stage. Ran a live test
+  on non-demo inputs (Fremont, Beacon Hill, Greenwood; "Quick coffee and breakfast"; not
+  saved): customer 79s, site 48s, every score with evidence, correct lat/lon, and personas
+  that fit the use case (light-rail and Fremont-bridge commuters). The engine is not
+  tuned to the demo trio.
+- Files: launch_app/planner.py, WORKLOG.md
+- Status: working; checked live as above.
+- Next: **engine frozen**, bug fixes only. Long is on call for the demo and the video.
+- For the other person: Amy, README could mention `uv run launch_app/planner.py all`
+  (refreshes the whole backup in about 5 min) and `uv run launch_app/check_sources.py`
+  (source check). That's your file, so it's your call.

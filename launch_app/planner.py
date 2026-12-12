@@ -322,7 +322,7 @@ def _run_tool(tavily: TavilyClient, name: str, args: dict, seen: set[str]) -> di
     Every URL Tavily returns is added to `seen`; only those may be cited.
     """
     if name == "tavily_search":
-        kwargs: dict = {"query": args["query"], "search_depth": "advanced", "max_results": 5}
+        kwargs: dict = {"query": args["query"], "search_depth": "advanced", "max_results": 5, "timeout": 30}
         for key in ("time_range", "include_domains"):
             if args.get(key):
                 kwargs[key] = args[key]
@@ -338,7 +338,7 @@ def _run_tool(tavily: TavilyClient, name: str, args: dict, seen: set[str]) -> di
     elif name == "tavily_extract":
         urls = args["urls"]
         urls = [urls] if isinstance(urls, str) else urls[:5]
-        found = tavily.extract(urls=urls)
+        found = tavily.extract(urls=urls, timeout=30)  # a slow page fails fast, as a tool error
         results = [
             {"url": r.get("url"), "content": (r.get("raw_content") or "")[:MAX_PAGE_CHARS]}
             for r in found.get("results", [])
