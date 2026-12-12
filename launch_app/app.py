@@ -17,6 +17,7 @@ import pydeck as pdk
 import streamlit as st
 from dotenv import load_dotenv
 
+from companion import render_companion
 from planner import USE_CASES, run_step
 from scoring import CRITERIA, DEFAULT_WEIGHTS, budget_totals, payback, rank
 
@@ -240,6 +241,15 @@ def show_money(budget: dict) -> None:
     goods = f.slider("Cost of ingredients (% of sales)", 15, 50, 30)
 
     result = payback(investment, customers, spend, days, goods, monthly_costs)
+    state["page_money"] = {  # what the panel shows, so Quasong can talk about "my numbers"
+        "startup_investment": investment, "monthly_running_costs": monthly_costs,
+        "spend_per_visit": spend, "customers_per_day": customers, "days_open_per_month": days,
+        "ingredients_pct_of_sales": goods, "monthly_revenue": round(result["revenue"]),
+        "monthly_profit": round(result["profit"]),
+        "months_to_earn_back": round(result["months"], 1) if result["months"] else (
+            "no investment entered yet" if not investment else "never at these numbers"),
+        "researched_startup_range": totals["one_time"], "researched_monthly_range": totals["monthly"],
+    }
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("To invest", money(investment),
               f"{money(start_low)} to {money(start_high)} researched" if lines else None,
@@ -441,3 +451,7 @@ if stage > 0 and back.button("← Back"):
 if stage < len(STAGES) - 1 and forward.button("Next step →", type="primary"):
     state["stage"] += 1
     st.rerun()
+
+# --------------------------------------------- companion: Quasong, a floating chat bubble
+
+render_companion(state, base, live=live and HAVE_KEYS)
