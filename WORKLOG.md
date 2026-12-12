@@ -274,3 +274,31 @@ so each side knows the other's progress without asking.
 - Next: Amy deploys from share.streamlit.io (branch launch-app, file launch_app/app.py).
 - For the other person: Long, launch-app is now the one branch to use; please pull it and
   push there (or keep merging it into notlongfen). Amy's VS Code session: git pull first.
+
+## 2026-12-12 11:46 PT · Long via Claude
+- Did: (1) **Bug fix in planner.py:** the last research turn forced
+  `tool_choice={"type": "tool"}`, which **returns a 400 on claude-sonnet-5-5** (confirmed
+  with a live call). No run had reached turn 8 yet, but the first one that did would have
+  failed. The last turn now offers only `submit_result` with an instruction to call it,
+  and this was tested. (2) New `launch_app/check_sources.py`: for each cited claim in
+  cache/*.json, Tavily reads the page (advanced extract) and Claude judges supported /
+  partly / not_supported / unreadable. Run it with `uv run launch_app/check_sources.py
+  [step…]`; it exits 1 if any claim is not supported. (3) Prompt: the reason may only state
+  facts that are on its one cited page (no mixing facts from several pages), preferring
+  specific articles and listings over overview pages. (4) Re-ran all four steps live with
+  this prompt and **replaced cache/*.json** with the new run.
+- Files: launch_app/planner.py, launch_app/check_sources.py,
+  launch_app/cache/{customer,site,checklist,expand}.json, WORKLOG.md
+- Status: working. Live times: customer 46s, site 60s, checklist 72s, expand 109s. Source
+  check over 68 claims: fully supported went from 24% (old backup) to 46-56% (new), and
+  supported or partly is 95-97%. 3 flagged as not supported: 2 were checker misses (the
+  rent figures are in page tables; checked by hand) and 1 is a paywalled Seattle Times
+  page. LoopNet pages can't be read by Tavily (about 9 "unreadable"), but the figures came
+  from Tavily search results, so the links are real. Page click-through (AppTest) on the
+  new cache: all four stages, no errors, map on stages 2 and 4. Contract fields complete.
+- Next: one live run with non-demo neighborhoods; then bug fixes only.
+- For the other person: Amy, the new backup changes the demo numbers. Ballard now wins by
+  default (3.70, then Columbia City 3.40, then Capitol Hill 3.35). Moving **cost from 25 to 60** makes
+  Columbia City the winner, so the "cost slider up" demo still works, but it needs a
+  bigger move than before. Your secrets-to-environment code means planner.py will find the keys on
+  the hosted app. This is on `notlongfen`, merged with your 11:36 launch-app.

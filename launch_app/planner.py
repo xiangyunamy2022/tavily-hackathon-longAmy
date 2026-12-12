@@ -254,9 +254,11 @@ City: {city}
 Use tavily_search and tavily_extract to gather current evidence, then call submit_result once.
 
 Rules:
-- Every score and finding must rest on a page you retrieved. Put that page's URL in `source`:
-  the one page the reason's facts and figures come from, and about the place being scored.
-  If the facts come from several pages, cite the one that best supports the reason.
+- Every score and finding must rest on a page you retrieved. Put that page's URL in `source`.
+  The owner will open that link, so the reason may only state facts that are on that one
+  page, about the place being scored. Do not combine facts from several pages into one
+  reason: pick the strongest page and say only what it says. Prefer a specific article or
+  listing over a general overview page, and prefer pages you have read over search snippets.
 - Never invent figures, addresses, business names or URLs.
 - If you found no evidence for something, say so: for a score use 3 with evidence=false and
   source=''; for a finding, leave it out.
@@ -432,13 +434,22 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
 
     for turn in range(MAX_TURNS):
         last = turn == MAX_TURNS - 1
+        if last and turn > 0:
+            # Forced tool_choice ("tool"/"any") returns a 400 on Claude Sonnet 5.5, so on the
+            # last turn offer only submit_result and say so in the (not yet sent) user turn.
+            nudge = "Research time is up. Call submit_result now with what you have found."
+            content = messages[-1]["content"]
+            messages[-1]["content"] = (
+                content + [{"type": "text", "text": nudge}]
+                if isinstance(content, list)
+                else f"{content}\n\n{nudge}"
+            )
         response = client.messages.create(
             model=MODEL,
             max_tokens=8000,
             system=system,
             messages=messages,
             tools=[submit] if last else RESEARCH_TOOLS + [submit],
-            **({"tool_choice": {"type": "tool", "name": "submit_result"}} if last else {}),
         )
         messages.append({"role": "assistant", "content": response.content})
         tool_uses = [b for b in response.content if b.type == "tool_use"]
