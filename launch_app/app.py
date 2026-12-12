@@ -278,7 +278,12 @@ def cost_rows(budget: dict) -> list[dict]:
     rows = []
     for line in budget.get("lines", []) if isinstance(budget, dict) else []:
         label = line["label"].lower()
-        category = next((c for c, words in CATEGORY_WORDS if any(w in label for w in words)), "Other")
+        category = next(  # match at the start of a word, so "coffee" is not read as "fee"
+            (c for c, words in CATEGORY_WORDS if any(re.search(rf"\b{w}", label) for w in words)),
+            "Other",
+        )
+        if category == "Ingredients and materials" and line["kind"] == "monthly":
+            continue  # counted as a share of sales instead, so it grows with customers
         rows.append({
             "category": category,
             "item": line["label"],
@@ -355,6 +360,13 @@ def money_panel() -> None:
             kept("spend", float(budget.get("average_spend") or 9.0)), step=0.5)
         settings["days"] = st.slider("Days open a month", 20, 31, kept("days", 26))
         settings["goods"] = st.slider("Ingredients and materials (% of sales)", 15, 50, kept("goods", 30))
+        for line in budget.get("lines", []):
+            if line["kind"] == "monthly" and re.search(r"\b(ingredient|suppl|stock)", line["label"].lower()):
+                st.caption(
+                    f"Research found {money(line['low'])} to {money(line['high'])} a month for "
+                    f"{line['label'].lower()}{link(line.get('source', ''))}. The panel uses a share "
+                    "of sales instead, so this cost grows with your customers and is not counted twice."
+                )
 
     investment = sum(r["amount"] for r in costs if r["when"] == "One-time")
     fixed = sum(r["amount"] for r in costs if r["when"] == "Monthly")
@@ -386,6 +398,8 @@ def money_panel() -> None:
         m3, m4 = st.columns(2)
         m3.metric("Monthly profit", money(result["profit"]))
         m4.metric("In-person visits a month", f"{result['visits']:,.0f}")
+        if result.get("break_even_per_day"):
+            st.caption(f"You cover your monthly costs at about {result['break_even_per_day']:,.0f} customers a day.")
 
     with st.expander(f"Where the money goes · {money(investment)} to open, "
                      f"{money(fixed + ingredients)} a month"):

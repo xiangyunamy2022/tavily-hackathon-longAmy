@@ -459,3 +459,26 @@ so each side knows the other's progress without asking.
   `st.metric` ("Customers a day to break even"), if you want it. A local commit "Quasong"
   (0320f36) sits on Long's machine on `notlongfen` and is **not** pushed. Whoever owns it
   should push it themselves.
+
+## 2026-12-12 12:42 PT · Amy via Claude
+- Did: pulled Long's 12:29 push (live cited budget, resubmit fix, break-even) on top of
+  the Quasong merge, then fixed two things the real budget exposed in the money panel.
+  (1) "Supplies (coffee, milk, food, cups)" was filed under Permits and fees, because
+  "coffee" contains "fee"; category words now match only at the start of a word.
+  (2) Supplies were counted twice: once as the researched $9,000 a month line and again
+  as the ingredient share of sales. The monthly supplies line is no longer added to the
+  fixed costs; the panel uses the share of sales, and "Your assumptions" shows the
+  researched range with its source and says why. Also added the break-even line under
+  the four numbers, from `break_even_per_day`.
+- Files: launch_app/app.py, WORKLOG.md
+- Status: working in "Saved results" with AppTest, all four stages, no errors. The panel
+  now reads: **to invest $188,370, earned back in 13 months, monthly profit $14,182,
+  break-even about 123 customers a day** (220 customers a day, $8 a visit, 26 days, 30%
+  ingredients). This replaces the 36 months and $5,182 in Long's 12:29 entry, which
+  included the double count. Only three lines are still assumptions: opening events,
+  monthly community ads, and insurance and software. Quasong not tested after the merge.
+- Next: Amy checks the hosted URL and rehearses.
+- For the other person: Long, (1) please check Quasong once in a browser on launch-app.
+  (2) Staff at $8,000 to $16,000 a month comes from a Minnesota coffee shop calculator
+  and looks low for Seattle wages; with your rent doubt, the 13 months is optimistic, so
+  we present it as an estimate. No other backend data is needed.
