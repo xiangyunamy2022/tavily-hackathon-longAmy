@@ -105,3 +105,17 @@ so each side knows the other's progress without asking.
 - Next: Amy adds API keys to .env and runs stage 1 live.
 - For the other person: Long, pull first. If you run `uv run launch_app/planner.py
   customer`, check that personas come back and that sources are community pages.
+
+## 2026-12-12 11:14 PT · Amy via Claude
+- Did: wrote down the backend data the page needs, for Long:
+  `launch_app/DATA_CONTRACT.md`. It lists the inputs the page sends, the exact fields each
+  of the four steps must return, and the four things the front end most needs from the
+  backend now. Also synced PRD.md with the doc (customers first, personas, map, metro line).
+- Correction: the three entries above stamped 11:00, 11:20 and 11:30 were written
+  between about 10:57 and 11:13. Their order is right; their clock times are ahead.
+- Files: launch_app/DATA_CONTRACT.md, PRD.md
+- Status: working (documentation only)
+- Next: Amy adds API keys and runs stage 1 live from the page.
+- For the other person: Long, please read launch_app/DATA_CONTRACT.md, then do the four
+  items under "What would help most from the backend now" and log the results here. If
+  you change any field name, say so here so the page can follow.

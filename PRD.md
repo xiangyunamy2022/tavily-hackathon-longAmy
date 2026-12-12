@@ -26,9 +26,9 @@ Opening a café and bakery takes eleven stages. The demo researches four of them
 
 | Stage | What the owner decides | In the demo |
 | --- | --- | --- |
-| 1. Choose a use case | What the café is for: community social café, bookstore café, quick coffee and breakfast, or afternoon tea | Chosen in the sidebar, then checked against evidence in Step 2 |
-| 2. Find a site | Which neighborhood to open in | Step 1, live research |
-| 3. Know the customers | Who will come, and what nearby places fail to offer them | Step 2, live research |
+| 1. Choose a use case | What the café is for: community social café, bookstore café, quick coffee and breakfast, or afternoon tea | Chosen in the sidebar, then checked against evidence in Step 1 |
+| 2. Find a site | Which neighborhood to open in | Step 2 (map), live research |
+| 3. Know the customers | Who will come, and what nearby places fail to offer them | Step 1 (personas), live research |
 | 4. Licenses and permits | Which approvals are needed and in what order | Step 3 checklist |
 | 5. Space and menu | Layout and menu that suit the use case, such as shared tables and room for events | Step 3 checklist |
 | 6. Suppliers and equipment | Where ingredients and equipment come from | Step 3 checklist |
@@ -50,10 +50,14 @@ The owner works through four steps on one page. Each step uses the result of the
 
 **Steps**
 
-1. **Find a site.** The app scores each candidate neighborhood and ranks them. The owner sees a score table, a one-paragraph reason for the top pick, and source links.
-2. **Find the customer profile.** For the chosen neighborhood, the app describes the likely customers, what draws them to the area, and what nearby places are missing according to their reviews. It then says how well the owner's use case fits and suggests a better one if the evidence points elsewhere.
-3. **Get a launch checklist.** The app produces a cited checklist for stages 4 to 9 of the journey: permits, space and menu, suppliers, budget, hiring, and a community launch.
-4. **Expand to more sites.** Using the first site's profile, the app ranks other neighborhoods that resemble it and have thinner competition. It also advises what to share across sites, such as central baking and pooled ordering, and notes current supplier cost news.
+1. **Find the customers.** The app describes who will come as three composite persona cards, shows where the community already meets, and lists what existing places are missing according to their reviews. It then says how well the owner's use case fits and suggests a better one if the evidence points elsewhere.
+2. **Find a site.** Using that customer profile, the app scores each candidate neighborhood and shows them on a map, with one score card per neighborhood and the top pick marked. The owner chooses the first site.
+3. **Get a launch checklist.** The app produces a cited, tickable checklist for stages 4 to 9 of the journey: permits, space and menu, suppliers, budget, hiring, and a community launch.
+4. **Expand to more sites.** Using the first site's profile, the app ranks other neighborhoods that resemble it and have thinner competition, and shows the owner's sites as a line of stops. It also advises what to share across sites, such as central baking and pooled ordering, and notes current supplier cost news.
+
+The page is a step-by-step guide drawn as a metro line: one stop per step, one step on screen at a time, and a "Next step" button to move on.
+
+Personas describe groups, never real individuals. They are built from public, community-level sources such as neighborhood associations, group and event listings, local news, and public forums. The app does not collect any person's name, username, or posts.
 
 ## Decision model
 
