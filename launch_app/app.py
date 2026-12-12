@@ -458,6 +458,237 @@ def show_money(budget: dict, rent_limit: int = 0, budget_cap: int | None = None)
                             f"{link(budget.get('average_spend_source', ''))}")
 
 
+# Amy's investment and payback side panel: cost categories, editor and supply chain.
+COST_CATEGORIES = ["Build-out and equipment", "Permits and fees", "Rent", "Labor",
+                   "Ingredients and materials", "Utilities", "Advertising", "Other"]
+# Words in a researched cost line's label that place it in a category (first match wins).
+CATEGORY_WORDS = [
+    ("Rent", ("rent", "lease")),
+    ("Labor", ("staff", "labor", "labour", "wage", "payroll", "hiring")),
+    ("Utilities", ("utilit", "electric", "internet")),
+    ("Advertising", ("advertis", "marketing", "launch", "promo")),
+    ("Permits and fees", ("permit", "licen", "fee")),
+    ("Ingredients and materials", ("ingredient", "suppl", "stock", "inventory", "material")),
+    ("Build-out and equipment", ("build", "equip", "renovat", "furnit", "fixture")),
+]
+# Starting assumptions for a café of about 1,200 square feet, used only where the research
+# found no figure. They are placeholders for the owner to replace, and are marked as such.
+DEFAULT_COSTS = [
+    ("Build-out and equipment", "Build-out", "One-time", 120_000),
+    ("Build-out and equipment", "Espresso, ovens, refrigeration", "One-time", 60_000),
+    ("Permits and fees", "Licenses, permits, plan review", "One-time", 5_000),
+    ("Rent", "Lease deposit", "One-time", 12_000),
+    ("Ingredients and materials", "Opening stock", "One-time", 8_000),
+    ("Advertising", "Opening events and signs", "One-time", 4_000),
+    ("Rent", "Rent", "Monthly", 5_500),
+    ("Labor", "Staff wages and payroll taxes", "Monthly", 24_000),
+    ("Utilities", "Power, water, internet", "Monthly", 1_500),
+    ("Advertising", "Community events and local ads", "Monthly", 800),
+    ("Other", "Insurance and software", "Monthly", 700),
+]
+
+
+def saved(step: str) -> dict:
+    """This session's result for a step, else the last saved one, else nothing."""
+    if state.get(step):
+        return state[step]
+    for folder in (CACHE, SAMPLES):
+        path = folder / f"{step}.json"
+        if path.exists():
+            return json.loads(path.read_text())
+    return {}
+
+
+CATEGORY_LOOK = {  # icon and bar color per cost category
+    "Build-out and equipment": ("🛠️", "#E4572E"),
+    "Permits and fees": ("📋", "#8E6C8A"),
+    "Rent": ("🏠", "#2E86AB"),
+    "Labor": ("👥", "#F2A541"),
+    "Ingredients and materials": ("🥐", "#76B041"),
+    "Utilities": ("💡", "#17BEBB"),
+    "Advertising": ("📣", "#D7263D"),
+    "Other": ("➕", "#7D8597"),
+}
+SUPPLY_ICONS = [("☕", ("coffee", "bean", "roast")), ("🌾", ("flour", "grain", "farm", "wheat")),
+                ("🥛", ("milk", "dairy")), ("📦", ("packag", "cup", "bulk", "grocer")),
+                ("🧊", ("refriger", "oven", "equipment", "espresso machine"))]
+
+
+def cost_rows(budget: dict) -> list[dict]:
+    """Researched cost lines sorted into categories, plus assumptions for what is missing."""
+    rows = []
+    for line in budget.get("lines", []) if isinstance(budget, dict) else []:
+        label = line["label"].lower()
+        category = next(  # match at the start of a word, so "coffee" is not read as "fee"
+            (c for c, words in CATEGORY_WORDS if any(re.search(rf"\b{w}", label) for w in words)),
+            "Other",
+        )
+        if category == "Ingredients and materials" and line["kind"] == "monthly":
+            continue  # counted as a share of sales instead, so it grows with customers
+        rows.append({
+            "category": category,
+            "item": line["label"],
+            "when": "One-time" if line["kind"] == "one_time" else "Monthly",
+            "amount": round((line["low"] + line["high"]) / 2),
+            "source": line.get("source", ""),
+            "assumed": False,
+        })
+    covered = {(r["category"], r["when"]) for r in rows}
+    for category, item, when, amount in DEFAULT_COSTS:
+        if (category, when) not in covered:
+            rows.append({"category": category, "item": item, "when": when, "amount": amount,
+                         "source": "", "assumed": True})
+    order = {c: i for i, c in enumerate(COST_CATEGORIES)}
+    return sorted(rows, key=lambda r: (r["when"] != "One-time", order[r["category"]]))
+
+
+def cost_bars(title: str, rows: list[dict]) -> None:
+    """One colored bar per category, longest first, with the lines that make it up."""
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        if row["amount"] > 0:
+            groups.setdefault(row["category"], []).append(row)
+    totals = {c: sum(r["amount"] for r in lines) for c, lines in groups.items()}
+    top = max(totals.values(), default=0) or 1
+    parts = [
+        f'<div style="display:flex;justify-content:space-between;font-weight:700;'
+        f'margin:6px 0 8px"><span>{title}</span><span>{money(sum(totals.values()))}</span></div>'
+    ]
+    for category in sorted(totals, key=totals.get, reverse=True):
+        icon, color = CATEGORY_LOOK[category]
+        detail = " · ".join(
+            f"{html.escape(r['item'])} {money(r['amount'])}"
+            + (" <i>(assumption)</i>" if r.get("assumed") else "")
+            for r in groups[category]
+        )
+        parts.append(
+            f'<div style="margin-bottom:10px">'
+            f'<div style="display:flex;justify-content:space-between">'
+            f'<span>{icon} {category}</span><b>{money(totals[category])}</b></div>'
+            f'<div style="background:rgba(128,128,128,0.18);border-radius:6px;height:10px;margin:3px 0">'
+            f'<div style="width:{max(2, 100 * totals[category] / top):.0f}%;height:10px;'
+            f'border-radius:6px;background:{color}"></div></div>'
+            f'<div style="font-size:0.78rem;opacity:0.7">{detail}</div></div>'
+        )
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
+
+def kept(name: str, default):
+    """A panel setting that survives closing and reopening the panel."""
+    return state.setdefault("money", {}).setdefault(name, default)
+
+
+def money_panel() -> None:
+    """Investment and payback: four numbers on top, everything else one click away."""
+    plan = saved("checklist")
+    budget = plan.get("budget", {}) if isinstance(plan.get("budget"), dict) else {}
+    stamp = plan.get("meta", {}).get("generated_at", "")
+    if state.get("costs_for") != stamp:  # a new stage 3 result: start again from its figures
+        state["costs"], state["costs_for"] = cost_rows(budget), stamp
+    costs, settings = state["costs"], state.setdefault("money", {})
+
+    title, close = st.columns([6, 1], vertical_alignment="center")
+    title.subheader("Investment and payback")
+    if close.button("✕", key="close-money", help="Close this panel"):
+        state["money_open"] = False
+        st.rerun()
+    numbers = st.container()  # filled below, once the inputs have been read
+
+    settings["customers"] = st.slider("Customers per day", 20, 600, kept("customers", 220), step=10)
+    with st.expander("Your assumptions"):
+        settings["spend"] = st.number_input(
+            "Spend per visit ($)", 1.0, 100.0,
+            kept("spend", float(budget.get("average_spend") or 9.0)), step=0.5)
+        settings["days"] = st.slider("Days open a month", 20, 31, kept("days", 26))
+        settings["goods"] = st.slider("Ingredients and materials (% of sales)", 15, 50, kept("goods", 30))
+        for line in budget.get("lines", []):
+            if line["kind"] == "monthly" and re.search(r"\b(ingredient|suppl|stock)", line["label"].lower()):
+                st.caption(
+                    f"Research found {money(line['low'])} to {money(line['high'])} a month for "
+                    f"{line['label'].lower()}{link(line.get('source', ''))}. The panel uses a share "
+                    "of sales instead, so this cost grows with your customers and is not counted twice."
+                )
+
+    investment = sum(r["amount"] for r in costs if r["when"] == "One-time")
+    fixed = sum(r["amount"] for r in costs if r["when"] == "Monthly")
+    result = payback(investment, settings["customers"], settings["spend"], settings["days"],
+                     settings["goods"], fixed)
+    ingredients = result["revenue"] * settings["goods"] / 100
+    state["page_money"] = {  # what the panel shows, so Quasong can talk about "my numbers"
+        "startup_investment": round(investment), "monthly_running_costs": round(fixed),
+        "spend_per_visit": settings["spend"], "customers_per_day": settings["customers"],
+        "days_open_per_month": settings["days"], "ingredients_pct_of_sales": settings["goods"],
+        "monthly_revenue": round(result["revenue"]),
+        "monthly_profit": round(result["profit"]) if result["profit"] is not None else None,
+        "months_to_earn_back": round(result["months"], 1) if result["months"] else (
+            "no investment entered yet" if not investment else "never at these numbers"),
+        "cost_lines": [
+            {"item": r["item"], "category": r["category"], "when": r["when"],
+             "amount": round(r["amount"]), "placeholder_not_research": r["assumed"]}
+            for r in costs[:40]
+        ],
+    }
+
+    with numbers:
+        m1, m2 = st.columns(2)
+        m1.metric("To invest", money(investment))
+        if result["months"]:
+            m2.metric("Earned back in", f"{result['months']:.0f} months",
+                      f"{result['months'] / 12:.1f} years", delta_color="off")
+        else:
+            m2.metric("Earned back in", "Not at these numbers")
+        m3, m4 = st.columns(2)
+        m3.metric("Monthly profit", money(result["profit"] or 0))
+        m4.metric("In-person visits a month", f"{result['visits']:,.0f}")
+        if result.get("break_even_per_day"):
+            st.caption(f"You cover your monthly costs at about {result['break_even_per_day']:,.0f} customers a day.")
+
+    with st.expander(f"Where the money goes · {money(investment)} to open, "
+                     f"{money(fixed + ingredients)} a month"):
+        cost_bars("To open", [r for r in costs if r["when"] == "One-time"])
+        cost_bars("Every month", [r for r in costs if r["when"] == "Monthly"] + [{
+            "category": "Ingredients and materials", "amount": round(ingredients),
+            "item": f"{settings['goods']}% of sales",
+        }])
+        if any(r["assumed"] for r in costs):
+            st.caption("Lines marked (assumption) are placeholders, not research. Replace them with your own quotes.")
+        with st.popover("Edit costs or add your own", icon=":material/edit:", use_container_width=True):
+            for i, row in enumerate(costs):
+                row["amount"] = st.number_input(
+                    f"{CATEGORY_LOOK[row['category']][0]} {row['item']} ({row['when'].lower()})",
+                    0, 5_000_000, int(row["amount"]), step=500, key=f"cost-{stamp}-{i}")
+            with st.form("add-cost", clear_on_submit=True, border=False):
+                st.markdown("**Name your own cost**")
+                name = st.text_input("Name", placeholder="e.g. Board games and books")
+                c1, c2 = st.columns(2)
+                amount = c1.number_input("Amount ($)", 0, 5_000_000, 0, step=100)
+                when = c2.selectbox("When", ["Monthly", "One-time"])
+                category = st.selectbox("Category", COST_CATEGORIES, index=len(COST_CATEGORIES) - 1)
+                if st.form_submit_button("Add") and name.strip() and amount:
+                    costs.append({"category": category, "item": name.strip(), "when": when,
+                                  "amount": amount, "source": "", "assumed": False})
+                    st.rerun()
+        cited = [r for r in costs if r["source"]]
+        if cited:
+            st.markdown("Sources: " + ", ".join(f"[{r['item']}]({r['source']})" for r in cited))
+
+    suppliers = [i for s in plan.get("sections", []) if "supplier" in s["stage"].lower()
+                 for i in s["items"]]
+    news = saved("expand").get("supplier_notes", [])
+    if suppliers or news:
+        with st.expander(f"Supply chain: where it comes from ({len(suppliers) + len(news)})"):
+            for item in suppliers:
+                text = item["text"].lower()
+                icon = next((i for i, words in SUPPLY_ICONS if any(w in text for w in words)), "🚚")
+                with st.container(border=True):
+                    st.markdown(f"{icon} {item['text']}{link(item.get('source', ''), 'general guidance')}")
+            if news:
+                st.markdown("**Supplier cost news**")
+                for item in news:
+                    st.markdown(f"- {item['text']}{link(item.get('source', ''))}")
+    st.caption("A simple estimate from cited figures and your own assumptions, not financial advice.")
+
+
 # --------------------------------------------------------------------- inputs
 
 with st.sidebar:
@@ -560,226 +791,257 @@ if preferences:
     with st.expander("Personalized for your priorities"):
         st.text(preferences)
 
-# -------------------------------------------------------------- progress line
-
-metro_line(STAGES, state["stage"])
-st.divider()
-
-stage = state["stage"]
-STEP_KEYS = ["customer", "site", "checklist", "expand"]
-STAGE_HINTS = [
-    "Step 1: I'll narrate every search while I profile your customers.",
-    "Step 2: move the sliders and I'll shout if your top pick changes.",
-    "Step 3: tick tasks as you go and I'll cheer you on.",
-    "Step 4: let's find your next spots.",
-]
-say(state, "idle" if live else "sleepy", STAGE_HINTS[stage], once="stage")
-
-# ---------------------------------------------------------- 1 find customers
-
-if stage == 0:
-    step_header(1, "Find your customers",
-                "Who will come, where they already gather, and what existing places fail to offer them.")
-    if run_button("Profile my customers", disabled=not neighborhoods):
-        result = get_result("customer", base, live)
-        if result:
-            state["customer"] = result
-            forget("persona-")
-    if state.get("customer"):
-        cust = state["customer"]
-        show_meta(cust, base)
-        fit = cust["concept_fit"]
-        left, right = st.columns([1, 3])
-        left.metric("Fit with your mission", f"{fit['score']} / 5")
-        with right:
-            headline(cust["summary"], 2)
-        better = cust.get("suggested_use_case")
-        if better in USE_CASES and better != concept:
-            with st.container(key="card-suggestion"):
-                st.markdown(f"**The evidence points to a different use case: {better}.** "
-                            f"{first_sentences(cust['suggested_concept'])}")
-                st.button(f"Switch to {better}", on_click=lambda: state.update(concept_pick=better),
-                          help="Changes the use case in the sidebar. Then run this step again.")
-        personas = cust.get("personas", [])
-        if personas:
-            st.markdown("**Meet your customers. Tick the groups you want to design for.**")
-            for i, (col, p) in enumerate(zip(st.columns(len(personas)), personas)):
-                with col.container(key=f"card-persona-{i}"):
-                    st.markdown(f"#### {p['label']}")
-                    state.setdefault(f"persona-{i}", True)
-                    st.checkbox("Design for this group", key=f"persona-{i}")
-                    st.markdown(first_sentences(p["who"]))
-                    st.markdown(f"**Wants:** {first_sentences(p['wants'])}")
-                    with st.expander("Where they gather and how to reach them"):
-                        st.markdown(f"**Gathers now:** {p['gathers_now']}")
-                        st.markdown(f"**How to reach them:** {p['reach']}{link(p.get('source', ''))}")
-            st.caption(
-                "Composite portraits built from public, community-level sources, not real "
-                "individuals. Steps 2 and 4 score neighborhoods for the groups you tick."
-            )
-            if not chosen_personas(cust):
-                st.warning("No group ticked. The next steps will use the general customer summary.")
-                say(state, "worried", "No customer group ticked, so I'll plan for everyone in general.",
-                    toast=True, once="personas")
-            else:
-                unsay(state, "personas")
-        else:
-            for line in cust["customers"]:
-                st.markdown(f"- {line}")
-        show_cited("Where the community already meets", cust.get("community_signals", []))
-        show_cited("What brings people to the area", cust["traffic_drivers"])
-        show_cited("What existing places are missing", cust["competitor_gaps"])
-        with st.expander("Why this fit score, and the suggested use case"):
-            st.markdown(f"{fit['reason']}{link(fit.get('source', ''))}")
-            st.markdown(f"**Suggested use case:** {cust['suggested_concept']}")
-
-# --------------------------------------------------------------- 2 find a site
-
-elif stage == 1:
-    step_header(2, "Find a site",
-                "Your neighborhoods on the map, scored on demand, competition, cost and ease of opening.")
-    if not state.get("customer"):
-        st.caption("No customer profile yet, so scoring will use your use case alone. Step 1 makes it sharper.")
-    elif chosen_personas(state["customer"]):
-        names = ", ".join(p["label"] for p in chosen_personas(state["customer"]))
-        st.caption(f"Scoring for the customer groups you picked: {names}.")
-    if run_button("Score my neighborhoods", disabled=len(neighborhoods) < 2):
-        profile = customer_profile(state.get("customer"))
-        result = get_result("site", {**base, "profile": profile}, live)
-        if result:
-            state["site"] = result
-            forget("chosen_pick")
-            state.pop("quasong_top_site", None)  # a new result is not a slider flip
-    if len(neighborhoods) < 2:
-        st.caption("Pick at least two neighborhoods in the sidebar to compare.")
-    if state.get("site"):
-        site = state["site"]
-        show_meta(site, base)
-        weights = weight_controls()
-        ranked = rank(site["candidates"], weights)
-        if ranked:
-            st.success(f"Top pick with your weights: **{ranked[0]['name']}**")
-            announce_top("site", ranked[0]["name"])
-            show_map(ranked)
-            show_ranking(site["candidates"], weights)
-            headline(site["summary"], 2)
-            names = [c["name"] for c in ranked]
-            if state.get("chosen_pick") not in names:
-                state.pop("chosen_pick", None)
-            state["chosen"] = st.selectbox(
-                "Where will you open your first site?", names, key="chosen_pick",
-                help="Steps 3 and 4 plan around this neighborhood.",
-            )
-            said = state.setdefault("quasong_said", {})
-            if said.get("chosen") not in (None, state["chosen"]):
-                say(state, "celebrate", f"First site set to {state['chosen']}. Steps 3 and 4 plan around it.",
-                    toast=True)
-            said["chosen"] = state["chosen"]
-
-# ----------------------------------------------------------- 3 launch checklist
-
-elif stage == 2:
-    chosen = state.get("chosen") or (neighborhoods[0] if neighborhoods else "")
-    step_header(3, f"Open in {chosen}: money and checklist",
-                "What it costs, when you earn it back, and what to do from permits to opening day.")
-    if not state.get("chosen"):
-        st.caption(f"You have not picked a site in step 2, so this uses {chosen or 'your first neighborhood'}.")
-    if run_button("Build my launch checklist", disabled=not chosen):
-        result = get_result("checklist", {**base, "neighborhood": chosen}, live)
-        if result:
-            if result != state.get("checklist"):
-                forget("money-")
-                state.pop("page_money", None)
-            state["checklist"] = result
-            forget("check-")
-    if state.get("checklist"):
-        plan = state["checklist"]
-        show_meta(plan, base)
-        made_for = plan.get("meta", {}).get("inputs", {}).get("neighborhood")
-        if made_for and made_for != chosen:
-            again = "Build it again." if live else "The saved demo only has this one."
-            st.warning(f"This checklist covers {made_for}. You selected {chosen}. {again}")
-            state.pop("page_money", None)
-        else:
-            show_money(plan.get("budget", {}), rent_limit, BUDGETS[budget_choice])
-        st.subheader("What to do, in order")
-        headline(plan["summary"], 1)
-        keys = [f"check-{s}-{i}" for s, sec in enumerate(plan["sections"]) for i in range(len(sec["items"]))]
-        done = sum(bool(state.get(k)) for k in keys)
-        st.progress(done / (len(keys) or 1), text=f"{done} of {len(keys)} done")
-        before = state.get("quasong_done")
-        if before is not None and done > before and keys:
-            if done == len(keys):
-                say(state, "celebrate", "Every launch task is ticked. Time to open the doors! 🎉", toast=True)
-                st.balloons()
-            elif done in (1, len(keys) // 2) or done > before + 1:
-                say(state, "celebrate", f"Nice! {done} of {len(keys)} launch tasks done.", toast=True)
-            else:
-                say(state, "celebrate", f"{done} of {len(keys)} done. Keep going!")
-        state["quasong_done"] = done
-        for s_i, section in enumerate(plan["sections"]):
-            n_done = sum(bool(state.get(f"check-{s_i}-{i}")) for i in range(len(section["items"])))
-            with st.expander(f"{s_i + 1}. {section['stage']} · {n_done}/{len(section['items'])} done"):
-                for i_i, item in enumerate(section["items"]):
-                    label = item["text"] + link(item.get("source", ""), "general guidance")
-                    st.checkbox(label, key=f"check-{s_i}-{i_i}")
-
-# ------------------------------------------------------------------- 4 expand
-
-else:
-    chosen = state.get("chosen") or (neighborhoods[0] if neighborhoods else "")
-    step_header(4, "Expand to more sites",
-                f"Where to open next after {chosen}, and what to share across sites.")
-    if run_button("Plan my next locations", disabled=not chosen):
-        profile = customer_profile(state.get("customer"))
-        result = get_result("expand", {**base, "neighborhood": chosen, "profile": profile}, live)
-        if result:
-            state["expand"] = result
-            state.pop("quasong_top_expand", None)
-    if state.get("expand"):
-        exp = state["expand"]
-        show_meta(exp, base)
-        made_for = exp.get("meta", {}).get("inputs", {}).get("neighborhood")
-        if made_for and made_for != chosen:
-            action = "Run this step again." if live else f"Select {made_for} in step 2 or switch to Live research."
-            st.warning(f"This expansion plan starts in {made_for}. You selected {chosen}. {action}")
-            ranked = []
-        else:
-            weights = weight_controls()
-            ranked = rank(exp["candidates"], weights)
-        if ranked:
-            announce_top("expand", ranked[0]["name"])
-
-            st.markdown("**Your sites**")
-            metro_line([f"Site 1: {chosen}"] + [f"Site {i}: {c['name']}" for i, c in enumerate(ranked[:2], start=2)], 0)
-            st.caption("Site 1 is your first site. Site 2 is the best next location with your weights, site 3 the one after.")
-
-            first = next(
-                (c for c in (state.get("site") or {}).get("candidates", []) if c["name"] == chosen),
-                None,
-            )
-            show_map(ranked, first_site=first)
-            show_ranking(exp["candidates"], weights)
-            headline(exp["summary"], 2)
-            if exp["centralize"]:
-                with st.expander(f"What to share across sites ({len(exp['centralize'])})"):
-                    for line in exp["centralize"]:
-                        st.markdown(f"- {line}")
-            show_cited("Supplier cost news", exp["supplier_notes"])
-
-# ----------------------------------------------------------------- navigation
-
-st.divider()
-back, note, forward = st.columns([1, 4, 1.4])
-if stage > 0 and back.button(f"← {STAGES[stage - 1]}"):
-    state["stage"] -= 1
-    st.rerun()
-if stage < len(STAGES) - 1:
-    if not state.get(STEP_KEYS[stage]):
-        note.caption("You can skip ahead, but the next step uses this step's result.")
-    if forward.button(f"Next: {STAGES[stage + 1]} →", type="primary"):
-        state["stage"] += 1
+if state.get("mission_closed"):
+    if st.button("Show mission", type="tertiary"):
+        state["mission_closed"] = False
         st.rerun()
+else:  # the mission banner: first thing on every stage, closable
+    banner, close = st.columns([30, 1], vertical_alignment="center")
+    banner.markdown(
+        '<div style="background:#E4572E;color:#fff;border-radius:10px;padding:14px 20px">'
+        '<div style="font-size:0.8rem;letter-spacing:0.08em;opacity:0.85">OUR MISSION</div>'
+        '<div style="font-size:1.6rem;font-weight:700;line-height:1.3">Meet in person.</div>'
+        f'<div style="margin-top:2px">{html.escape(first_sentences(USE_CASES[concept]))}</div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    if close.button("✕", help="Close the mission banner"):
+        state["mission_closed"] = True
+        st.rerun()
+
+state.setdefault("money_open", False)  # Amy's side panel; stage 3 shows the main money view
+if state["money_open"]:
+    main, side = st.columns([3, 2], gap="large")
+    with side.container(border=True):
+        money_panel()
+else:
+    main = st.container()
+    if st.button("Investment and payback breakdown", icon=":material/payments:"):
+        state["money_open"] = True
+        st.rerun()
+
+with main:
+    # -------------------------------------------------------------- progress line
+
+    metro_line(STAGES, state["stage"])
+    st.divider()
+
+    stage = state["stage"]
+    STEP_KEYS = ["customer", "site", "checklist", "expand"]
+    STAGE_HINTS = [
+        "Step 1: I'll narrate every search while I profile your customers.",
+        "Step 2: move the sliders and I'll shout if your top pick changes.",
+        "Step 3: tick tasks as you go and I'll cheer you on.",
+        "Step 4: let's find your next spots.",
+    ]
+    say(state, "idle" if live else "sleepy", STAGE_HINTS[stage], once="stage")
+
+    # ---------------------------------------------------------- 1 find customers
+
+    if stage == 0:
+        step_header(1, "Find your customers",
+                    "Who will come, where they already gather, and what existing places fail to offer them.")
+        if run_button("Profile my customers", disabled=not neighborhoods):
+            result = get_result("customer", base, live)
+            if result:
+                state["customer"] = result
+                forget("persona-")
+        if state.get("customer"):
+            cust = state["customer"]
+            show_meta(cust, base)
+            fit = cust["concept_fit"]
+            left, right = st.columns([1, 3])
+            left.metric("Fit with your mission", f"{fit['score']} / 5")
+            with right:
+                headline(cust["summary"], 2)
+            better = cust.get("suggested_use_case")
+            if better in USE_CASES and better != concept:
+                with st.container(key="card-suggestion"):
+                    st.markdown(f"**The evidence points to a different use case: {better}.** "
+                                f"{first_sentences(cust['suggested_concept'])}")
+                    st.button(f"Switch to {better}", on_click=lambda: state.update(concept_pick=better),
+                              help="Changes the use case in the sidebar. Then run this step again.")
+            personas = cust.get("personas", [])
+            if personas:
+                st.markdown("**Meet your customers. Tick the groups you want to design for.**")
+                for i, (col, p) in enumerate(zip(st.columns(len(personas)), personas)):
+                    with col.container(key=f"card-persona-{i}"):
+                        st.markdown(f"#### {p['label']}")
+                        state.setdefault(f"persona-{i}", True)
+                        st.checkbox("Design for this group", key=f"persona-{i}")
+                        st.markdown(first_sentences(p["who"]))
+                        st.markdown(f"**Wants:** {first_sentences(p['wants'])}")
+                        with st.expander("Where they gather and how to reach them"):
+                            st.markdown(f"**Gathers now:** {p['gathers_now']}")
+                            st.markdown(f"**How to reach them:** {p['reach']}{link(p.get('source', ''))}")
+                st.caption(
+                    "Composite portraits built from public, community-level sources, not real "
+                    "individuals. Steps 2 and 4 score neighborhoods for the groups you tick."
+                )
+                if not chosen_personas(cust):
+                    st.warning("No group ticked. The next steps will use the general customer summary.")
+                    say(state, "worried", "No customer group ticked, so I'll plan for everyone in general.",
+                        toast=True, once="personas")
+                else:
+                    unsay(state, "personas")
+            else:
+                for line in cust["customers"]:
+                    st.markdown(f"- {line}")
+            show_cited("Where the community already meets", cust.get("community_signals", []))
+            show_cited("What brings people to the area", cust["traffic_drivers"])
+            show_cited("What existing places are missing", cust["competitor_gaps"])
+            with st.expander("Why this fit score, and the suggested use case"):
+                st.markdown(f"{fit['reason']}{link(fit.get('source', ''))}")
+                st.markdown(f"**Suggested use case:** {cust['suggested_concept']}")
+
+    # --------------------------------------------------------------- 2 find a site
+
+    elif stage == 1:
+        step_header(2, "Find a site",
+                    "Your neighborhoods on the map, scored on demand, competition, cost and ease of opening.")
+        if not state.get("customer"):
+            st.caption("No customer profile yet, so scoring will use your use case alone. Step 1 makes it sharper.")
+        elif chosen_personas(state["customer"]):
+            names = ", ".join(p["label"] for p in chosen_personas(state["customer"]))
+            st.caption(f"Scoring for the customer groups you picked: {names}.")
+        if run_button("Score my neighborhoods", disabled=len(neighborhoods) < 2):
+            profile = customer_profile(state.get("customer"))
+            result = get_result("site", {**base, "profile": profile}, live)
+            if result:
+                state["site"] = result
+                forget("chosen_pick")
+                state.pop("quasong_top_site", None)  # a new result is not a slider flip
+        if len(neighborhoods) < 2:
+            st.caption("Pick at least two neighborhoods in the sidebar to compare.")
+        if state.get("site"):
+            site = state["site"]
+            show_meta(site, base)
+            weights = weight_controls()
+            ranked = rank(site["candidates"], weights)
+            if ranked:
+                st.success(f"Top pick with your weights: **{ranked[0]['name']}**")
+                announce_top("site", ranked[0]["name"])
+                show_map(ranked)
+                show_ranking(site["candidates"], weights)
+                headline(site["summary"], 2)
+                names = [c["name"] for c in ranked]
+                if state.get("chosen_pick") not in names:
+                    state.pop("chosen_pick", None)
+                state["chosen"] = st.selectbox(
+                    "Where will you open your first site?", names, key="chosen_pick",
+                    help="Steps 3 and 4 plan around this neighborhood.",
+                )
+                said = state.setdefault("quasong_said", {})
+                if said.get("chosen") not in (None, state["chosen"]):
+                    say(state, "celebrate", f"First site set to {state['chosen']}. Steps 3 and 4 plan around it.",
+                        toast=True)
+                said["chosen"] = state["chosen"]
+
+    # ----------------------------------------------------------- 3 launch checklist
+
+    elif stage == 2:
+        chosen = state.get("chosen") or (neighborhoods[0] if neighborhoods else "")
+        step_header(3, f"Open in {chosen}: money and checklist",
+                    "What it costs, when you earn it back, and what to do from permits to opening day.")
+        if not state.get("chosen"):
+            st.caption(f"You have not picked a site in step 2, so this uses {chosen or 'your first neighborhood'}.")
+        if run_button("Build my launch checklist", disabled=not chosen):
+            result = get_result("checklist", {**base, "neighborhood": chosen}, live)
+            if result:
+                if result != state.get("checklist"):
+                    forget("money-")
+                    state.pop("page_money", None)
+                state["checklist"] = result
+                forget("check-")
+        if state.get("checklist"):
+            plan = state["checklist"]
+            show_meta(plan, base)
+            made_for = plan.get("meta", {}).get("inputs", {}).get("neighborhood")
+            if made_for and made_for != chosen:
+                again = "Build it again." if live else "The saved demo only has this one."
+                st.warning(f"This checklist covers {made_for}. You selected {chosen}. {again}")
+                state.pop("page_money", None)
+            else:
+                show_money(plan.get("budget", {}), rent_limit, BUDGETS[budget_choice])
+            st.subheader("What to do, in order")
+            headline(plan["summary"], 1)
+            keys = [f"check-{s}-{i}" for s, sec in enumerate(plan["sections"]) for i in range(len(sec["items"]))]
+            done = sum(bool(state.get(k)) for k in keys)
+            st.progress(done / (len(keys) or 1), text=f"{done} of {len(keys)} done")
+            before = state.get("quasong_done")
+            if before is not None and done > before and keys:
+                if done == len(keys):
+                    say(state, "celebrate", "Every launch task is ticked. Time to open the doors! 🎉", toast=True)
+                    st.balloons()
+                elif done in (1, len(keys) // 2) or done > before + 1:
+                    say(state, "celebrate", f"Nice! {done} of {len(keys)} launch tasks done.", toast=True)
+                else:
+                    say(state, "celebrate", f"{done} of {len(keys)} done. Keep going!")
+            state["quasong_done"] = done
+            for s_i, section in enumerate(plan["sections"]):
+                n_done = sum(bool(state.get(f"check-{s_i}-{i}")) for i in range(len(section["items"])))
+                with st.expander(f"{s_i + 1}. {section['stage']} · {n_done}/{len(section['items'])} done"):
+                    for i_i, item in enumerate(section["items"]):
+                        label = item["text"] + link(item.get("source", ""), "general guidance")
+                        st.checkbox(label, key=f"check-{s_i}-{i_i}")
+
+    # ------------------------------------------------------------------- 4 expand
+
+    else:
+        chosen = state.get("chosen") or (neighborhoods[0] if neighborhoods else "")
+        step_header(4, "Expand to more sites",
+                    f"Where to open next after {chosen}, and what to share across sites.")
+        if run_button("Plan my next locations", disabled=not chosen):
+            profile = customer_profile(state.get("customer"))
+            result = get_result("expand", {**base, "neighborhood": chosen, "profile": profile}, live)
+            if result:
+                state["expand"] = result
+                state.pop("quasong_top_expand", None)
+        if state.get("expand"):
+            exp = state["expand"]
+            show_meta(exp, base)
+            made_for = exp.get("meta", {}).get("inputs", {}).get("neighborhood")
+            if made_for and made_for != chosen:
+                action = "Run this step again." if live else f"Select {made_for} in step 2 or switch to Live research."
+                st.warning(f"This expansion plan starts in {made_for}. You selected {chosen}. {action}")
+                ranked = []
+            else:
+                weights = weight_controls()
+                ranked = rank(exp["candidates"], weights)
+            if ranked:
+                announce_top("expand", ranked[0]["name"])
+
+                st.markdown("**Your sites**")
+                metro_line([f"Site 1: {chosen}"] + [f"Site {i}: {c['name']}" for i, c in enumerate(ranked[:2], start=2)], 0)
+                st.caption("Site 1 is your first site. Site 2 is the best next location with your weights, site 3 the one after.")
+
+                first = next(
+                    (c for c in (state.get("site") or {}).get("candidates", []) if c["name"] == chosen),
+                    None,
+                )
+                show_map(ranked, first_site=first)
+                show_ranking(exp["candidates"], weights)
+                headline(exp["summary"], 2)
+                if exp["centralize"]:
+                    with st.expander(f"What to share across sites ({len(exp['centralize'])})"):
+                        for line in exp["centralize"]:
+                            st.markdown(f"- {line}")
+                show_cited("Supplier cost news", exp["supplier_notes"])
+
+    # ----------------------------------------------------------------- navigation
+
+    st.divider()
+    back, note, forward = st.columns([1, 4, 1.4])
+    if stage > 0 and back.button(f"← {STAGES[stage - 1]}"):
+        state["stage"] -= 1
+        st.rerun()
+    if stage < len(STAGES) - 1:
+        if not state.get(STEP_KEYS[stage]):
+            note.caption("You can skip ahead, but the next step uses this step's result.")
+        if forward.button(f"Next: {STAGES[stage + 1]} →", type="primary"):
+            state["stage"] += 1
+            st.rerun()
+
 
 # --------------------------------------------- companion: Quasong, a floating chat bubble
 

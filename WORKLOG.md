@@ -363,3 +363,145 @@ so each side knows the other's progress without asking.
   import and the last line `render_companion(state, base, live=live and HAVE_KEYS)`, and the
   `state["page_money"] = {...}` block after `payback(...)` in show_money. Long's priorities
   sidebar work is still uncommitted and not in this push.
+## 2026-12-12 12:21 PT · Amy via Claude
+- Did: Amy's two page changes, page only. (A) The mission is a banner at the top of
+  every stage, "Meet in person." plus the use-case goal, closable with ✕ and restored
+  with "Show mission". (B) The investment and payback block moved out of stage 3 into a
+  closable panel on the right of every stage: four headline numbers (to invest, earned
+  back in, monthly profit, in-person visits a month), an editable cost table grouped by
+  build-out and equipment, permits and fees, rent, labor, ingredients and materials,
+  utilities, advertising and other (the owner can add named lines), a bar chart of
+  monthly costs, and a supply chain list drawn from stage 3's "Suppliers and equipment"
+  items and stage 4's supplier notes. PRD "Plan for the last hour" updated to match.
+  planner.py `_clean` now also accepts a budget sent as JSON text (defensive only).
+- Files: launch_app/app.py, launch_app/planner.py (`_clean`, checklist budget only),
+  PRD.md, WORKLOG.md
+- Status: partly working. In "Saved results" all four stages, closing and reopening the
+  panel, and closing and restoring the banner pass with Streamlit's AppTest, no errors;
+  not yet looked at in a browser. **The panel's cost figures are all starting
+  assumptions** (marked in the table; $209,000 to invest, 59 months to earn back at the
+  default sliders), because the saved checklist has no budget.
+- Next: Amy checks the layout in the browser and on the hosted URL, then rehearses.
+- For the other person: Long,
+  1. **Stage 3 does not return `budget`.** Two live runs of `checklist` for Ballard at
+     12:15 and 12:19 (122s and 98s, 22 and 20 Tavily calls) both submitted only `sections`
+     and `summary`; the raw `submit_result` input had no `budget` key at all, although
+     the schema requires it. Neither run was saved; cache/checklist.json is still your
+     11:44 run. If you have ten minutes: when `budget` is missing on submit, return a
+     tool error asking Claude to call `submit_result` again with it, then run stage 3
+     once and commit the cache. The page picks up `budget.lines` with no change: lines
+     are sorted into categories by words in `label` (rent, staff, utilit, marketing,
+     permit, suppl, build, equip), so labels with those words land in the right group.
+  2. Backend data the page would use if it existed, none of it blocking: a `category`
+     per budget line, and for each supplier the item, where it comes from and a link.
+  3. Slider demo is unchanged from your 11:46 note: Ballard wins by default, cost at 60
+     or more makes Columbia City the winner.
+
+## 2026-12-12 12:30 PT · Amy via Claude
+- Did: made the investment and payback panel shorter and more visual, at Amy's request.
+  Only the four headline numbers and the "Customers per day" slider show at first. Three
+  collapsed sections hold the rest: "Your assumptions" (spend per visit, days open,
+  ingredient share), "Where the money goes" (one colored bar per cost category with an
+  icon, for opening costs and for monthly costs, in place of the spreadsheet table), and
+  "Supply chain: where it comes from" (one card per supplier). Costs are edited in an
+  "Edit costs or add your own" pop-up, which also takes a named line of the owner's own.
+  Edits and slider settings are now kept when the panel is closed and reopened.
+- Files: launch_app/app.py, WORKLOG.md
+- Status: working in "Saved results" with Streamlit's AppTest: all four stages, editing a
+  cost, adding a named cost, changing customers per day, and close and reopen keeping the
+  edits, with no errors. Not yet looked at in a browser. Cost figures are still all
+  starting assumptions (see the 12:21 entry).
+- Next: Amy checks it in the browser and on the hosted URL. No more features.
+- For the other person: Long, backend data the page still needs is unchanged from the
+  12:21 entry: stage 3 returns no `budget`. Nothing else is needed.
+
+## 2026-12-12 12:36 PT · Amy via Claude
+- Did: merged `origin/notlongfen` (Long's Quasong chat companion, 12:22) into launch-app
+  so the hosted URL gets it. One conflict, in `money_panel` in app.py: Long's branch had
+  the earlier spreadsheet version of the panel. Kept the 12:30 panel (bars, pop-up
+  editor) and kept Long's three additions: the `companion` import, the
+  `state["page_money"]` block after `payback(...)`, rewritten to read the new panel's
+  values with the same keys, and `render_companion(...)` as the last line.
+- Files: launch_app/app.py, launch_app/companion.py (Long's, unchanged), WORKLOG.md
+- Status: working in "Saved results" with AppTest: all four stages, the panel closed and
+  open, no errors, and `page_money` is filled. **Quasong itself was not tested after the
+  merge** (it only shows in Live research mode, in a real browser).
+- Next: Amy checks the hosted URL.
+- For the other person: Long, please pull launch-app and check Quasong once in a
+  browser, including a question about "my numbers": `page_money` has the same keys as
+  before, and `cost_lines` now comes from the new panel. No backend data needed beyond
+  the stage 3 `budget` gap in the 12:21 entry.
+## 2026-12-12 12:29 PT · Long via Claude
+- Did: made the money panel real. (1) **Live budget:** ran `checklist` live for Ballard (the
+  top site in the saved results) and committed cache/checklist.json with a cited `budget`:
+  10 lines, each with a page Tavily returned. One-time costs total **$61,522 to $307,218**
+  (build-out, equipment, King County and Seattle permits, opening stock, deposit). Monthly
+  costs total **$17,000 to $33,700**. Average spend is **$8 per visit** (cited). All six checklist sections
+  are still there. (2) **Bug fix:** the first live run returned no budget and no summary,
+  because Claude's answer was cut off at max_tokens=8000. It is now 16000, and if a submitted
+  result is missing a required field, the engine asks Claude once to resubmit. (3) **Budget
+  rule:** an amount only counts if its source is a page Tavily returned. Unsourced lines are
+  dropped from the totals, low and high are fixed if reversed or negative, and an unsourced
+  average spend becomes 0. (4) `scoring.payback()` now also returns
+  **`break_even_per_day`**: customers a day needed to cover the monthly costs (about 174 at
+  $8, 26 days, 30% ingredients and $25,350 a month).
+- Files: launch_app/planner.py, launch_app/scoring.py, launch_app/cache/checklist.json,
+  WORKLOG.md
+- Status: working. Offline tests cover the resubmit paths and the budget rule. The live run
+  took 89s. The page (your 12:2x money panel, AppTest) shows To invest $188,370, Earned
+  back in 36 months, Monthly profit $5,182, with no errors. Source check on budget lines:
+  6 of 10 confirmed (build-out, equipment, both permit lines, staff, supplies). 4 flagged:
+  opening stock, deposit and utilities (the checker only had the bare label to match), and
+  **rent, a real doubt** (the cited Ballard listing shows NNN $7.92/SF, not the $25-42 in
+  `basis`). Present these figures as estimates.
+- Next: engine frozen. Bug fixes only.
+- For the other person: Amy, `result["break_even_per_day"]` is ready for one more
+  `st.metric` ("Customers a day to break even"), if you want it. A local commit "Quasong"
+  (0320f36) sits on Long's machine on `notlongfen` and is **not** pushed. Whoever owns it
+  should push it themselves.
+
+## 2026-12-12 12:42 PT · Amy via Claude
+- Did: pulled Long's 12:29 push (live cited budget, resubmit fix, break-even) on top of
+  the Quasong merge, then fixed two things the real budget exposed in the money panel.
+  (1) "Supplies (coffee, milk, food, cups)" was filed under Permits and fees, because
+  "coffee" contains "fee"; category words now match only at the start of a word.
+  (2) Supplies were counted twice: once as the researched $9,000 a month line and again
+  as the ingredient share of sales. The monthly supplies line is no longer added to the
+  fixed costs; the panel uses the share of sales, and "Your assumptions" shows the
+  researched range with its source and says why. Also added the break-even line under
+  the four numbers, from `break_even_per_day`.
+- Files: launch_app/app.py, WORKLOG.md
+- Status: working in "Saved results" with AppTest, all four stages, no errors. The panel
+  now reads: **to invest $188,370, earned back in 13 months, monthly profit $14,182,
+  break-even about 123 customers a day** (220 customers a day, $8 a visit, 26 days, 30%
+  ingredients). This replaces the 36 months and $5,182 in Long's 12:29 entry, which
+  included the double count. Only three lines are still assumptions: opening events,
+  monthly community ads, and insurance and software. Quasong not tested after the merge.
+- Next: Amy checks the hosted URL and rehearses.
+- For the other person: Long, (1) please check Quasong once in a browser on launch-app.
+  (2) Staff at $8,000 to $16,000 a month comes from a Minnesota coffee shop calculator
+  and looks low for Seattle wages; with your rent doubt, the 13 months is optimistic, so
+  we present it as an estimate. No other backend data is needed.
+
+## 2026-12-12 12:38 PT · Long via Claude
+- Did: merged Long's page with Amy's latest launch-app (57af8b0). Long's design is the
+  base: Quasong status bubble, owner preferences, step headers, stale-result warnings, and
+  the stage 3 money view (`show_money`, with whole-customer break-even and the budget and rent
+  limit checks). Added from Amy: the closable mission banner and the **investment and
+  payback side panel** (`money_panel`: cost categories and bars, cost editor, supply
+  chain). The panel opens from an "Investment and payback breakdown" button and starts
+  closed, so the money isn't shown twice by default. `scoring.payback` keeps Long's
+  version (profit is None when there are no fixed costs). Amy's panel now handles that.
+  Also committed Long's café theme (.streamlit/config.toml, theme only, no secrets),
+  style.css and the fixed demo set in launch_app/demo/.
+- Files: launch_app/app.py, launch_app/scoring.py, launch_app/planner.py,
+  launch_app/companion.py, launch_app/cache/{customer,site}.json, launch_app/demo/*,
+  launch_app/style.css, .streamlit/config.toml, WORKLOG.md
+- Status: working. AppTest in saved mode, every stage clicked with the panel both closed and
+  open: no errors. Stage 3 shows To invest $184,370, profit $15,708 a month, earned back in
+  12 months. Amy's panel shows $188,370 and 13 months, because it adds a $4,000 placeholder
+  ("assumption") line. Engine guarantees still pass (no forced tool_choice, resubmit,
+  budget source rule, timeouts).
+- Next: bug fixes only.
+- For the other person: Amy, your panel is the side panel now (button at the top of the
+  page). `launch_app/test_demo.py` is on Long's machine, untracked, and not committed.
