@@ -82,5 +82,43 @@
   "summary": "Sample summary. A real run says what to do first.",
   "meta": {
     "sample": true
+  },
+  "budget": {
+    "lines": [
+      {
+        "label": "Sample build-out",
+        "kind": "one_time",
+        "low": 100000,
+        "high": 200000,
+        "basis": "Sample: made-up figure.",
+        "source": "https://example.com/sample"
+      },
+      {
+        "label": "Sample equipment",
+        "kind": "one_time",
+        "low": 40000,
+        "high": 80000,
+        "basis": "Sample: made-up figure.",
+        "source": "https://example.com/sample"
+      },
+      {
+        "label": "Sample rent",
+        "kind": "monthly",
+        "low": 4000,
+        "high": 6000,
+        "basis": "Sample: made-up figure.",
+        "source": "https://example.com/sample"
+      },
+      {
+        "label": "Sample staff",
+        "kind": "monthly",
+        "low": 15000,
+        "high": 20000,
+        "basis": "Sample: made-up figure.",
+        "source": "https://example.com/sample"
+      }
+    ],
+    "average_spend": 9.0,
+    "average_spend_source": "https://example.com/sample"
   }
 }

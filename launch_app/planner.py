@@ -155,9 +155,36 @@ RESULT_SCHEMAS = {
                     "required": ["stage", "items"],
                 },
             },
+            "budget": {
+                "type": "object",
+                "description": "What it costs to open and run, as cited lines. Never guess an amount.",
+                "properties": {
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "label": {"type": "string", "description": "e.g. 'Build-out', 'Rent'."},
+                                "kind": {"type": "string", "enum": ["one_time", "monthly"]},
+                                "low": {"type": "number", "description": "US dollars, low end."},
+                                "high": {"type": "number", "description": "US dollars, high end."},
+                                "basis": {"type": "string", "description": "How the figure was derived, in a few words."},
+                                "source": {"type": "string", "description": "URL you retrieved with the figure."},
+                            },
+                            "required": ["label", "kind", "low", "high", "basis", "source"],
+                        },
+                    },
+                    "average_spend": {
+                        "type": "number",
+                        "description": "Typical spend per customer visit at a café, US dollars, from a page you retrieved. 0 if not found.",
+                    },
+                    "average_spend_source": {"type": "string"},
+                },
+                "required": ["lines", "average_spend", "average_spend_source"],
+            },
             "summary": _SUMMARY,
         },
-        "required": ["sections", "summary"],
+        "required": ["sections", "budget", "summary"],
     },
     "customer": {
         "type": "object",
@@ -300,6 +327,15 @@ STEP_TASKS = {
         "events to partner with) and cite them. An item of general advice that rests on no "
         "page you retrieved is allowed, with source ''. Shape Space and menu and the "
         "community launch around what the owner wants the place to achieve."
+        "\n\nAlso fill `budget`, so the owner can see how much to invest and how long it "
+        "takes to earn it back. One-time lines: build-out, equipment, permits and fees, "
+        "opening stock, lease deposit. Monthly lines: rent (a space of about 1,200 square "
+        "feet at the rents listed in {neighborhood}), staff, supplies and utilities. Give "
+        "each line a low and a high dollar amount from a page you retrieved: local listings "
+        "for rent, official pages for fees, published café or coffee-shop start-up cost "
+        "guides for build-out, equipment and staffing. Say in `basis` how you got the "
+        "figure. Leave out any line you found no figure for. Also find a typical spend per "
+        "customer visit at a café. Spend about two of your research turns on the budget."
     ),
     "expand": (
         "Stage 4, expand to more sites. The first site is in {neighborhood}. What worked "
@@ -388,6 +424,16 @@ def _clean(step: str, result: dict, seen: set[str] | None = None) -> dict:
             for value in node:
                 check_sources(value)
 
+    if step == "checklist":
+        budget = result.get("budget") if isinstance(result.get("budget"), dict) else {}
+        budget["lines"] = [
+            line for line in budget.get("lines", [])
+            if isinstance(line.get("low"), (int, float)) and isinstance(line.get("high"), (int, float))
+            and line.get("kind") in ("one_time", "monthly")
+        ]
+        if not isinstance(budget.get("average_spend"), (int, float)):
+            budget["average_spend"] = 0
+        result["budget"] = budget
     check_sources(result)
     if step == "customer" and not isinstance(result["concept_fit"], dict):
         result["concept_fit"] = {"score": 3, "reason": "No evidence found."}

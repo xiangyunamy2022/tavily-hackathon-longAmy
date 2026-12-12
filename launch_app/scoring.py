@@ -28,3 +28,22 @@ def rank(candidates: list[dict], weights: dict | None = None) -> list[dict]:
     weights = weights or DEFAULT_WEIGHTS
     scored = [{**c, "total": weighted_total(c["scores"], weights)} for c in candidates]
     return sorted(scored, key=lambda c: c["total"], reverse=True)
+
+
+def budget_totals(lines: list[dict]) -> dict:
+    """Sum cited budget lines into low/high totals for one-time and monthly costs."""
+    totals = {"one_time": [0.0, 0.0], "monthly": [0.0, 0.0]}
+    for line in lines:
+        totals[line["kind"]][0] += line["low"]
+        totals[line["kind"]][1] += line["high"]
+    return totals
+
+
+def payback(investment: float, customers_per_day: float, spend: float, days_per_month: float,
+            cost_of_goods_pct: float, monthly_costs: float) -> dict:
+    """Simple payback: months of profit needed to earn back the start-up investment."""
+    revenue = customers_per_day * spend * days_per_month
+    profit = revenue * (1 - cost_of_goods_pct / 100) - monthly_costs
+    months = investment / profit if profit > 0 and investment > 0 else None
+    return {"revenue": revenue, "profit": profit, "months": months,
+            "visits": customers_per_day * days_per_month}

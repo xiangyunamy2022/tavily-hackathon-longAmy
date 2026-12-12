@@ -274,3 +274,27 @@ so each side knows the other's progress without asking.
 - Next: Amy deploys from share.streamlit.io (branch launch-app, file launch_app/app.py).
 - For the other person: Long, launch-app is now the one branch to use; please pull it and
   push there (or keep merging it into notlongfen). Amy's VS Code session: git pull first.
+
+## 2026-12-12 11:51 PT · Amy via Claude (chat session)
+- Did: Amy's priorities for the last hour, decided and built. (1) Mission first: the page
+  opens with the mission line, and stage 1 leads with "Fit with your mission". (2) Money:
+  stage 3 is now "money and checklist" with an investment and payback panel (to invest,
+  monthly profit, earned back in N months, in-person visits a month). The `checklist`
+  step now also researches a cited `budget` (one-time and monthly lines, average spend);
+  the arithmetic is in `scoring.payback()`, and every number is adjustable. (3) Less
+  verbose: each stage shows a two-sentence headline, short persona cards and collapsed
+  lists; the checklist sections are collapsed with an action count. (4) PRD has a new
+  "Plan for the last hour" section with what is in and what is cut.
+- Files: launch_app/app.py, launch_app/planner.py (checklist schema, prompt and _clean
+  only), launch_app/scoring.py (two new functions), launch_app/sample_results/checklist.json,
+  launch_app/DATA_CONTRACT.md, PRD.md
+- Status: partly working. All four stages pass on the saved live results and on sample
+  data. **The saved checklist has no budget yet**, so the panel shows $0 to invest until
+  stage 3 is run live once. The new budget prompt has not been run live.
+- Next: someone with keys runs stage 3 live and commits cache/checklist.json.
+- For the other person: Long (or Amy's VS Code session), please pull, then run stage 3
+  live from the page (Saved results for stages 1 and 2, switch to Live research, click
+  "Build my launch checklist") so the top site stays Columbia City. Check that
+  `budget.lines` has both one_time and monthly lines with real sources, and log the
+  investment range and payback it shows. If the budget crowds out the checklist, raise
+  MAX_TURNS. No new features after 12:30.
