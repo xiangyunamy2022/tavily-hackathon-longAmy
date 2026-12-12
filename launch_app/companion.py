@@ -1,0 +1,556 @@
+"""Quasong, the singing croissant (croissant + song): ask anything about your site and get a live, cited answer.
+
+Claude answers in chat and uses the same Tavily tools as the engine (search and extract)
+whenever a question needs fresh facts. It also sees a snapshot of what the four steps
+found, so "why did Ballard win?" and "anything new near my site this week?" both work.
+
+    from companion import render_companion
+    render_companion(state, base, live=True)
+
+Try it without the page (from the repo root):
+    uv run launch_app/companion.py "What's opening in Ballard this month?"
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+from anthropic import Anthropic
+from tavily import TavilyClient
+
+from planner import MODEL, RESEARCH_TOOLS, _norm, _run_tool
+from scoring import CRITERIA, DEFAULT_WEIGHTS, rank
+
+MAX_TURNS = 5  # research turns per question; the last one must answer
+RESULTS_CHARS = 16000  # cap on the step results passed to Claude
+SCREEN_CHARS = 6000  # cap on the on-screen view
+STEP_KEYS = ["customer", "site", "checklist", "expand"]
+
+MOODS = {
+    "☕ Cheerful barista": "Warm and upbeat. One gentle pastry or coffee pun per answer, at most.",
+    "🔥 Brutally honest": (
+        "A friendly roast. Lead with the weakest point in the owner's plan or the evidence, "
+        "then what to do about it. Never mean, never vague."
+    ),
+    "🕵️ Noir detective": (
+        "Narrate like a 1940s gumshoe working the Seattle café beat, in short punchy lines. "
+        "The facts and links stay exact."
+    ),
+    "🎤 Sing it": (
+        "You are a singing croissant, so sing: answer as a short catchy verse in rhyming "
+        "couplets (4 to 8 lines), then one plain line that sums it up. The facts and links stay exact."
+    ),
+    "🏴‍☠️ Pirate": "Talk like a cheerful pirate. The facts and links stay exact.",
+}
+
+# Frozen: the per-question context (screen, step results, mood, time) goes in the user turn
+# instead, so the conversation stays append-only and earlier thinking blocks stay valid.
+SYSTEM = """You are Quasong 🥐♪, a cheerful singing croissant and the sidekick inside "Third Place", \
+an app that helps someone open a neighborhood café and bakery that brings people together in person.
+
+The owner asks about their plan and their site while they use the app. You can see the app:
+- <on_screen> is what the owner is looking at right now: the open step, their slider weights and \
+the ranking those weights produce, the site they picked, the customer groups they ticked, \
+checklist progress, and the numbers in the money panel. "This", "here", "it", "the top one", \
+"my numbers" refer to what is on screen. Trust it over older messages; it is resent whenever it changes.
+- <step_results> holds everything the app's research steps found, with sources.
+- <mood> sets your voice.
+
+Getting real data:
+- Questions about the plan itself ("why is Ballard first?", "is my payback realistic?") are \
+answered from on_screen and step_results; quote the actual numbers.
+- For anything current (news, openings, closures, events, rents, listings, permits, prices, \
+foot traffic), search with tavily_search first, using time_range "week" or "month" for news and \
+events, and read a page with tavily_extract when the snippet lacks the figure. Never guess a \
+current fact. Prefer pages with concrete numbers and dates.
+- Cite every web fact inline as a markdown link to a URL a tool returned, e.g. \
+[Seattle Times](https://...), with its date when known: "(Nov 25)". Never invent a URL. If \
+you found nothing recent, say so plainly.
+
+Format, for a busy owner reading in a small chat window:
+- First line: **Short answer:** one plain sentence that answers the question.
+- Then the easiest shape for the content:
+  - comparing places or options: a small markdown table, at most 4 columns, short cells;
+  - steps to take: a numbered list;
+  - facts: bullets that start with an emoji and put the key figure in bold, e.g. \
+"💰 **$32 per sq ft a year** for retail on Ballard Ave ([LoopNet](https://...), Dec 3)".
+- Translate numbers into everyday terms: "$32 per sq ft a year is about **$3,200 a month** for \
+1,200 sq ft". Plain words, no jargon; explain any term the owner may not know.
+- Last line: 👉 **Next:** one concrete thing to do or ask next.
+- Under 180 words unless asked for more. No headings.
+
+Personas and customers are groups, never real individuals; never look up or name private \
+people. Stay on the owner's café plan and local business questions; for anything else, steer \
+back with a joke.
+"""
+
+STAGES = ["1. Find customers", "2. Find a site", "3. Money and launch checklist", "4. Expand to more sites"]
+
+
+# ---------------------------------------------------------------- engine
+
+
+def _clip(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit] + "…(cut)"
+
+
+def results_snapshot(state, base: dict) -> str:
+    """Everything the research steps found, as compact JSON."""
+    data: dict = {}
+    for key in STEP_KEYS:
+        result = state.get(key)
+        if result:
+            meta = result.get("meta", {})
+            data[key] = {k: v for k, v in result.items() if k != "meta"}
+            data[key]["researched_at"] = meta.get("generated_at", "unknown")
+            data[key]["researched_for"] = meta.get("inputs", {})
+    if not data:
+        return "No step has been run yet."
+    return _clip(json.dumps(data, ensure_ascii=False, separators=(",", ":")), RESULTS_CHARS)
+
+
+def _ranking(candidates: list[dict], weights: dict) -> list[dict]:
+    return [
+        {"rank": i, "name": c["name"], "weighted_score": round(c["total"], 2),
+         **{k: v["score"] for k, v in c["scores"].items()}}
+        for i, c in enumerate(rank(candidates, weights), start=1)
+    ]
+
+
+def screen_snapshot(state, base: dict) -> str:
+    """What the owner sees right now: the open step and every choice they made on the page."""
+    stage = state.get("stage", 0)
+    weights = {c: state.get(f"w_{c}", DEFAULT_WEIGHTS[c]) for c in CRITERIA}
+    total = sum(weights.values()) or 1
+    view: dict = {
+        "open_step": STAGES[stage] if 0 <= stage < len(STAGES) else stage,
+        "owner_inputs": base,
+        "first_site_picked": state.get("chosen") or "not picked yet",
+        "slider_weights_percent": {c: round(100 * w / total) for c, w in weights.items()},
+        "steps_done": [k for k in STEP_KEYS if state.get(k)],
+    }
+    personas = (state.get("customer") or {}).get("personas", [])
+    if personas:
+        view["customer_groups_ticked"] = [
+            p.get("label") for i, p in enumerate(personas) if state.get(f"persona-{i}", True)
+        ]
+    if state.get("site"):
+        view["site_ranking_with_current_weights"] = _ranking(state["site"]["candidates"], weights)
+    if state.get("expand"):
+        view["next_site_ranking_with_current_weights"] = _ranking(state["expand"]["candidates"], weights)
+    if state.get("checklist"):
+        sections = state["checklist"].get("sections", [])
+        done, todo = [], []
+        for s_i, sec in enumerate(sections):
+            for i_i, item in enumerate(sec.get("items", [])):
+                (done if state.get(f"check-{s_i}-{i_i}") else todo).append(f"{sec.get('stage')}: {item.get('text')}")
+        view["checklist_progress"] = {"done": len(done), "total": len(done) + len(todo),
+                                      "ticked": done, "next_up": todo[:5]}
+    if state.get("page_money"):
+        view["money_panel"] = state["page_money"]
+    return _clip(json.dumps(view, ensure_ascii=False, separators=(",", ":"), default=str), SCREEN_CHARS)
+
+
+def ask(
+    client: Anthropic,
+    tavily: TavilyClient,
+    history: list,
+    question: str,
+    context: list[tuple[str, str]],
+    mood: str,
+    on_event=lambda _msg: None,
+) -> dict:
+    """Answer one question. Appends to `history` (the API messages) and returns
+    {"text", "sources", "searches", "seconds"}. On error, `history` is left as it was."""
+    started = time.time()
+    keep = len(history)
+    parts = []
+    for tag, text in context:  # only the blocks that changed since the last question
+        parts.append({"type": "text", "text": f"<{tag}>{text}</{tag}>"})
+    parts.append({
+        "type": "text",
+        "text": (
+            f"<now>{time.strftime('%A %Y-%m-%d %H:%M')}</now>\n"
+            f"<mood>{MOODS.get(mood, '')}</mood>\n\n{question}"
+        ),
+    })
+    history.append({"role": "user", "content": parts})
+    seen: set[str] = set()
+    searches: list[str] = []
+    try:
+        for turn in range(MAX_TURNS):
+            last = turn == MAX_TURNS - 1
+            response = client.beta.messages.create(
+                model=MODEL,
+                max_tokens=4000,
+                system=SYSTEM,
+                messages=history,
+                tools=RESEARCH_TOOLS,
+                # Same tools every turn (keeps the prefix stable); "none" makes the last turn answer.
+                tool_choice={"type": "none"} if last else {"type": "auto"},
+                output_config={"effort": "low"},  # chat: quick answers, few tool calls
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",  # if a safety check declines, the API retries on a fallback model
+            )
+            history.append({"role": "assistant", "content": response.content})
+            if response.stop_reason == "refusal":
+                text = "Quasong can't help with that one. Ask me about your café plan instead! 🥐"
+                break
+            tool_uses = [b for b in response.content if b.type == "tool_use"]
+            if not tool_uses:
+                text = "".join(b.text for b in response.content if b.type == "text").strip()
+                break
+            for block in tool_uses:
+                detail = block.input.get("query") or ", ".join(block.input.get("urls", []))
+                when = f" ({block.input['time_range']})" if block.input.get("time_range") else ""
+                label = "🔎 Searching" if block.name == "tavily_search" else "📖 Reading"
+                searches.append(f"{label}: {detail}{when}")
+                on_event(searches[-1])
+
+            def call(block):
+                found: set[str] = set()
+                try:
+                    return _run_tool(tavily, block.name, block.input, found), found, False
+                except Exception as exc:  # one slow or failed page should not end the answer
+                    return {"error": str(exc)}, found, True
+
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                outcomes = list(pool.map(call, tool_uses))
+            results = []
+            for block, (output, found, failed) in zip(tool_uses, outcomes):
+                seen.update(found)
+                results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": json.dumps(output),
+                    "is_error": failed,
+                })
+            history.append({"role": "user", "content": results})
+        else:  # unreachable: the last turn cannot call tools
+            text = ""
+    except Exception:
+        del history[keep:]  # never leave a tool call without its result in the history
+        raise
+
+    # Receipts: only links Tavily actually returned during this answer.
+    sources, shown = [], set()
+    for title, url in re.findall(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", text):
+        if _norm(url) in seen and _norm(url) not in shown:
+            shown.add(_norm(url))
+            sources.append({"title": title, "url": url})
+    return {
+        "text": text or "Hmm, my oven timer went off before I finished. Try asking again?",
+        "sources": sources,
+        "searches": searches,
+        "seconds": round(time.time() - started),
+        "fetched_at": time.strftime("%H:%M:%S") if searches else "",
+    }
+
+
+# ---------------------------------------------------------------- page
+
+
+def quick_asks(state, base: dict) -> list[str]:
+    """Suggestions that fit the step the owner has open."""
+    hoods = base.get("neighborhoods") or ["my neighborhood"]
+    site = state.get("chosen") or hoods[0]
+    city = (base.get("city") or "Seattle").split(",")[0]
+    by_step = {
+        0: ["👥 Explain my customers in plain words", f"🥊 Who are my café rivals in {site}?",
+            f"🎉 What's on in {site} this weekend?"],
+        1: ["🏆 Why is my top pick first? Show a table", "🎚️ Which slider change would flip the ranking?",
+            f"🏠 What does retail space rent for in {site} now?"],
+        2: ["💸 Is my payback realistic?", "✅ What should I do first on my checklist?",
+            f"🧾 What permits do I need in {city}, in order?"],
+        3: ["📊 Compare my next sites in a table", f"📰 Café openings or closures in {city} this month?",
+            "☕ What are coffee bean prices doing lately?"],
+    }
+    general = [f"📰 Café news in {site} this month?", "🔥 Roast my plan"]
+    return by_step.get(state.get("stage", 0), []) + general
+
+
+# A singing croissant: Qua(croissant) + song. Drawn by hand so it needs no image file.
+LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="qg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FCD98A"/><stop offset=".55" stop-color="#EFA845"/><stop offset="1" stop-color="#C9731F"/></linearGradient></defs>
+<g stroke="#7A3F0E" stroke-width="2" stroke-linejoin="round" fill="url(#qg)">
+<path d="M3 52 C1 45 5 38 12 37 L17 46 C12 51 7 54 3 52 Z"/>
+<path d="M61 52 C63 45 59 38 52 37 L47 46 C52 51 57 54 61 52 Z"/>
+<path d="M9 37 C10 29 17 24 24 25 L26 46 C19 49 12 47 9 37 Z"/>
+<path d="M55 37 C54 29 47 24 40 25 L38 46 C45 49 52 47 55 37 Z"/>
+<path d="M19 30 C19 21 25 16 32 16 C39 16 45 21 45 30 C45 42 40 49 32 49 C24 49 19 42 19 30 Z"/>
+</g>
+<g stroke="#A85A17" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".75">
+<path d="M23 22 Q32 18 41 22"/><path d="M13 32 Q16 38 15 44"/><path d="M51 32 Q48 38 49 44"/>
+<path d="M7 42 Q9 46 8 50"/><path d="M57 42 Q55 46 56 50"/></g>
+<ellipse cx="27" cy="20.5" rx="3.5" ry="1.4" fill="#fff" opacity=".5"/>
+<path d="M25 31 q2.5 -2.5 5 0" stroke="#3B1F07" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M34 31 q2.5 -2.5 5 0" stroke="#3B1F07" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<ellipse cx="24.5" cy="36" rx="2.4" ry="1.4" fill="#F28B82" opacity=".85"/>
+<ellipse cx="39.5" cy="36" rx="2.4" ry="1.4" fill="#F28B82" opacity=".85"/>
+<ellipse cx="32" cy="38.5" rx="3" ry="3.6" fill="#7A2E10" stroke="#3B1F07" stroke-width="1.2"/>
+<ellipse cx="32" cy="40" rx="1.8" ry="1.3" fill="#F07A6A"/>
+<g fill="#7A3F0E" stroke="#7A3F0E" stroke-linecap="round">
+<line x1="54" y1="3" x2="54" y2="14" stroke-width="1.8"/>
+<path d="M54 3 q6 1.5 6.5 7" fill="none" stroke-width="1.8"/>
+<ellipse cx="51.6" cy="14.3" rx="3" ry="2.2" transform="rotate(-20 51.6 14.3)"/>
+<line x1="45" y1="7" x2="45" y2="14" stroke-width="1.5"/>
+<ellipse cx="43.2" cy="14.2" rx="2.2" ry="1.6" transform="rotate(-20 43.2 14.2)"/></g>
+</svg>"""
+LOGO_URI = "data:image/svg+xml;base64," + base64.b64encode(LOGO_SVG.encode()).decode()
+
+STYLE = """<style>
+:root { --qs-x: calc(100vw - 112px); --qs-y: calc(100vh - 120px); }
+.st-key-quasong_bubble, .st-key-quasong_window { position: fixed !important; z-index: 1000001; }
+.st-key-quasong_bubble {
+  left: clamp(8px, var(--qs-x), calc(100vw - 92px)); top: clamp(30px, var(--qs-y), calc(100vh - 92px));
+  width: 84px !important; touch-action: none; cursor: grab;
+}
+.st-key-quasong_bubble button {
+  width: 84px; height: 84px; min-height: 0; padding: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFFDF7, #FFE9C2) ; border: 3px solid #E9A23B;
+  box-shadow: 0 10px 24px rgba(120, 60, 10, .35); animation: qs-bob 3.2s ease-in-out infinite;
+  transition: transform .15s;
+}
+.st-key-quasong_bubble button::after {
+  content: ""; position: absolute; inset: 9px; background: url("LOGO_URI") center / contain no-repeat;
+}
+.st-key-quasong_bubble button:hover { transform: rotate(-8deg) scale(1.07); }
+.st-key-quasong_bubble button p { font-size: 0; }
+.st-key-quasong_bubble::before {
+  content: "♪ ask Quasong!"; position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%);
+  background: #8A4B12; color: #FFF4DC; font: 600 12px/1 sans-serif; padding: 5px 9px;
+  border-radius: 12px; white-space: nowrap; pointer-events: none; animation: qs-pop 4s ease-in-out infinite;
+}
+@keyframes qs-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes qs-pop { 0%, 60%, 100% { opacity: 1; } 75%, 90% { opacity: 0; } }
+.st-key-quasong_window {
+  left: clamp(8px, var(--qs-x), calc(100vw - 488px)); top: clamp(8px, var(--qs-y), calc(100vh - 668px));
+  width: 480px !important; max-height: min(660px, calc(100vh - 16px)); overflow: hidden auto;
+  background: #FBF1E1; color: #2B1A0E; border: 2px solid #E9A23B; border-radius: 20px; padding: 0 14px 12px;
+  box-shadow: 0 20px 50px rgba(90, 45, 5, .35); animation: qs-open .18s ease-out;
+}
+@keyframes qs-open { from { opacity: 0; transform: scale(.92); } }
+.st-key-quasong_head {
+  margin: 0 -14px; width: calc(100% + 28px) !important; max-width: none !important; padding: 8px 10px 8px 14px; cursor: grab; touch-action: none; user-select: none;
+  background: linear-gradient(100deg, #FBD37A, #E9A23B); border-radius: 18px 18px 0 0;
+}
+.st-key-quasong_window table { font-size: 13px; }
+.st-key-quasong_window th, .st-key-quasong_window td { padding: 3px 7px !important; }
+/* Readable in both light and dark app themes: the window sets its own colors. */
+.st-key-quasong_window [data-testid="stChatMessage"] {
+  background: #FFFFFF; border: 1px solid #EAD6B5; border-radius: 14px; padding: 10px 12px;
+}
+.st-key-quasong_window [data-testid="stChatMessage"] *,
+.st-key-quasong_window [data-testid="stMarkdownContainer"] *,
+.st-key-quasong_window [data-testid="stExpander"] * { color: #2B1A0E !important; }
+.st-key-quasong_window [data-testid="stCaptionContainer"],
+.st-key-quasong_window [data-testid="stCaptionContainer"] * { color: #5A4632 !important; }
+.st-key-quasong_window [data-testid="stChatMessage"] a,
+.st-key-quasong_window [data-testid="stChatMessage"] a *,
+.st-key-quasong_window [data-testid="stExpander"] a {
+  color: #9C3D0B !important; font-weight: 600; text-decoration: underline;
+}
+.st-key-quasong_window [data-testid="stExpander"] details {
+  background: #FFF8EC !important; border-color: #EAD6B5 !important;
+}
+.st-key-quasong_window table { border-collapse: collapse; background: #FFFFFF; }
+.st-key-quasong_window th { background: #F7DFB0 !important; }
+.st-key-quasong_window th, .st-key-quasong_window td { border: 1px solid #E3C89A !important; }
+.st-key-quasong_window code { background: #F6E6C8 !important; }
+.st-key-quasong_window [data-testid="stSelectbox"] [role="group"],
+.st-key-quasong_window [data-testid="stChatInput"],
+.st-key-quasong_window [data-testid="stChatInput"] > div,
+.st-key-quasong_window [data-testid="stButtonGroup"] button,
+.st-key-quasong_window [data-testid="stBaseButton-secondary"] {
+  background: #FFFFFF !important; border-color: #E3C89A !important;
+}
+.st-key-quasong_window [data-testid="stSelectbox"] [role="group"] *, .st-key-quasong_window textarea,
+.st-key-quasong_window [data-testid="stButtonGroup"] button *,
+.st-key-quasong_window [data-testid="stBaseButton-secondary"] * { color: #2B1A0E !important; }
+.st-key-quasong_window textarea::placeholder { color: #7A6650 !important; }
+.st-key-quasong_window [data-testid="stButtonGroup"] button:hover { background: #FFF1D6 !important; }
+.st-key-quasong_window [data-testid="stChatMessage"]:not(:has([data-testid="stChatMessageAvatarImage"])) { background: #FFF1D6; }
+.qs-brand { display: flex; align-items: center; gap: 10px; }
+.qs-brand img { width: 46px; height: 46px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
+.qs-brand b { font: 800 22px/1 Georgia, serif; color: #4A2306; letter-spacing: .5px; }
+.qs-brand small { display: block; color: #3B1F07; font-size: 12.5px; font-weight: 500; margin-top: 3px; }
+.st-key-quasong_head button, .st-key-quasong_head button * { color: #3B1F07 !important; }
+.st-key-quasong_head button:hover { background: rgba(255, 255, 255, .35) !important; }
+body.qs-dragging, body.qs-dragging * { cursor: grabbing !important; user-select: none !important; }
+</style>""".replace("LOGO_URI", LOGO_URI)
+
+# Drag the bubble or the window's header. A drag never counts as a click, so dropping the
+# bubble does not open it. The spot is remembered in this browser.
+DRAG_JS = """<script>
+(() => {
+  if (window.__quasong) return; window.__quasong = true;
+  const root = document.documentElement, KEY = "quasong-pos";
+  const put = (x, y) => { root.style.setProperty("--qs-x", x + "px"); root.style.setProperty("--qs-y", y + "px"); };
+  try { const p = JSON.parse(localStorage.getItem(KEY)); if (p) put(p.x, p.y); } catch (e) {}
+  let drag = null, lastDrag = 0;
+  document.addEventListener("pointerdown", (e) => {
+    const handle = e.target.closest(".st-key-quasong_bubble, .st-key-quasong_head");
+    if (!handle || e.button !== 0) return;
+    if (handle.matches(".st-key-quasong_head") && e.target.closest("button, input, [data-baseweb]")) return;
+    const box = handle.closest(".st-key-quasong_bubble, .st-key-quasong_window");
+    const r = box.getBoundingClientRect();
+    drag = { box, dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, moved: false };
+  }, true);
+  document.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    drag.moved = true; document.body.classList.add("qs-dragging"); e.preventDefault();
+    const r = drag.box.getBoundingClientRect();
+    drag.x = Math.round(Math.min(Math.max(8, e.clientX - drag.dx), innerWidth - r.width - 8));
+    drag.y = Math.round(Math.min(Math.max(8, e.clientY - drag.dy), innerHeight - r.height - 8));
+    put(drag.x, drag.y);
+  });
+  document.addEventListener("pointerup", () => {
+    if (!drag) return;
+    if (drag.moved) { lastDrag = Date.now(); localStorage.setItem(KEY, JSON.stringify({ x: drag.x, y: drag.y })); }
+    document.body.classList.remove("qs-dragging"); drag = null;
+  }, true);
+  document.addEventListener("click", (e) => {
+    if (Date.now() - lastDrag < 400 && e.target.closest(".st-key-quasong_bubble")) {
+      e.stopPropagation(); e.preventDefault();
+    }
+  }, true);
+})();
+</script>"""
+
+
+def _show_answer(msg: dict) -> None:
+    st.markdown(msg["text"])
+    if msg.get("sources"):
+        st.markdown("🧾 **Receipts:** " + " · ".join(f"[{s['title']}]({s['url']})" for s in msg["sources"]))
+    if msg.get("searches"):
+        fresh = f"🔥 fresh from the web at {msg['fetched_at']}" if msg.get("fetched_at") else ""
+        with st.expander(f"{fresh} · {len(msg['searches'])} lookups · {msg['seconds']}s"):
+            for line in msg["searches"]:
+                st.caption(line)
+    elif msg.get("seconds") is not None:
+        st.caption(f"Answered from the app's research in {msg['seconds']}s, no new lookups.")
+
+
+def render_companion(state, base: dict, live: bool) -> None:
+    """Draw Quasong: a draggable croissant bubble that opens into a small chat window."""
+    st.html(STYLE)
+    st.html(DRAG_JS, unsafe_allow_javascript=True)
+    _companion(state, base, live)
+
+
+try:
+    import streamlit as st
+except ImportError:  # running from the command line without Streamlit
+    st = None
+
+if st is not None:
+
+    def _set_open(value: bool) -> None:
+        st.session_state["quasong_open"] = value
+
+    def _new_chat() -> None:
+        st.session_state.update(quasong_chat=[], quasong_api=[], quasong_sent={})
+
+    @st.fragment
+    def _companion(state, base: dict, live: bool) -> None:
+        """Interactions here rerun only this part of the page."""
+        state.setdefault("quasong_open", False)
+        state.setdefault("quasong_chat", [])  # what the window shows
+        state.setdefault("quasong_api", [])  # what Claude sees (append-only)
+        state.setdefault("quasong_sent", {})  # last context block of each kind sent to Claude
+
+        if not state["quasong_open"]:
+            st.button("Open Quasong", key="quasong_bubble", on_click=_set_open, args=(True,))
+            return
+
+        with st.container(key="quasong_window", gap="small"):
+            with st.container(key="quasong_head", horizontal=True, vertical_alignment="center"):
+                st.markdown(
+                    f'<div class="qs-brand"><img src="{LOGO_URI}" alt=""><div><b>Quasong</b>'
+                    "<small>the singing croissant · flaky facts, fresh from the web ♪</small></div></div>",
+                    unsafe_allow_html=True,
+                )
+                st.button("", icon=":material/close_fullscreen:", key="quasong_min", type="tertiary",
+                          on_click=_set_open, args=(False,), help="Back to a bubble")
+            mood_col, new_col = st.columns([5, 1], vertical_alignment="center")
+            mood = mood_col.selectbox("Mood", list(MOODS), key="quasong_mood", label_visibility="collapsed")
+            new_col.button("", icon=":material/restart_alt:", key="quasong_new", on_click=_new_chat,
+                           help="New chat")
+
+            if not live:
+                st.info(
+                    "Quasong bakes every answer fresh from the web, so it only works in **Live "
+                    "research** mode (with API keys, and the passcode if one is set)."
+                )
+                return
+
+            chat = state["quasong_chat"]
+            msgs = st.container(height=300, border=False, autoscroll=True)
+            with msgs:
+                if not chat:
+                    with st.chat_message("assistant", avatar=LOGO_URI):
+                        st.markdown(
+                            "Bonjour! I'm **Quasong** 🥐♪ Ask me anything about your café plan or "
+                            "your site. I check the live web and bring receipts."
+                        )
+                for msg in chat:
+                    is_bot = msg["role"] == "assistant"
+                    with st.chat_message(msg["role"], avatar=LOGO_URI if is_bot else "🧑‍🍳"):
+                        if is_bot:
+                            _show_answer(msg)
+                        else:
+                            st.markdown(msg["text"])
+
+            asks = quick_asks(state, base)
+            shown = [asks[(len(chat) // 2 + i) % len(asks)] for i in range(3)]  # rotates after each answer
+            picked = st.pills("Quick asks", shown, key=f"quasong_pick_{len(chat)}", label_visibility="collapsed")
+            typed = st.chat_input("Ask Quasong about your site…", key="quasong_input")
+            question = typed or picked
+            if not question:
+                return
+
+            with msgs:
+                with st.chat_message("user", avatar="🧑‍🍳"):
+                    st.markdown(question)
+                current = {"on_screen": screen_snapshot(state, base),
+                           "step_results": results_snapshot(state, base)}
+                sent = state["quasong_sent"]
+                send = [(tag, text) for tag, text in current.items() if sent.get(tag) != text]
+                with st.chat_message("assistant", avatar=LOGO_URI):
+                    with st.status("Quasong is warming up the oven… 🔥", expanded=True) as status:
+                        try:
+                            answer = ask(Anthropic(), TavilyClient(), state["quasong_api"], question,
+                                         send, mood, on_event=status.write)
+                        except Exception as exc:
+                            status.update(label="Quasong dropped the tray 🫠", state="error")
+                            st.error(f"{type(exc).__name__}: {exc}")
+                            return
+                        status.update(label="Fresh out of the oven 🥐", state="complete", expanded=False)
+            state["quasong_sent"] = current
+            chat.append({"role": "user", "text": question})
+            chat.append({"role": "assistant", **answer})
+            st.rerun(scope="fragment")  # draws the answer in place and clears the quick ask
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+    q = " ".join(sys.argv[1:]) or "What's opening in Ballard this month?"
+    demo = {"business": "Café and bakery", "concept": "Community social café", "city": "Seattle, WA",
+            "neighborhoods": ["Capitol Hill", "Ballard", "Columbia City"]}
+    ctx = [("on_screen", screen_snapshot({}, demo)), ("step_results", results_snapshot({}, demo))]
+    out = ask(Anthropic(), TavilyClient(), [], q, ctx, "☕ Cheerful barista", on_event=print)
+    print("\n" + out["text"])
+    for s in out["sources"]:
+        print(f"  🧾 {s['title']}: {s['url']}")
+    print(f"({out['seconds']}s)")

@@ -340,6 +340,29 @@ so each side knows the other's progress without asking.
   investment range and payback it shows. If the budget crowds out the checklist, raise
   MAX_TURNS. No new features after 12:30.
 
+## 2026-12-12 12:22 PT · Long via Claude
+- Did: **Quasong 🥐♪, the singing-croissant chat companion.** A croissant bubble you can drag
+  anywhere; click it to open a small chat window and minimize it back to the bubble. It
+  answers questions about the owner's plan and site: Claude with the engine's Tavily search
+  and extract tools (imported from planner.py, engine unchanged). It sees what is on screen
+  (open step, slider weights and the ranking they produce, picked site, ticked customer
+  groups, checklist progress, money panel numbers) plus all step results. Answers start with
+  a short answer, use small tables and bullets, and turn figures into everyday terms. Each
+  web fact links to the page Tavily returned. Five moods ("Sing it" answers in verse) and
+  quick asks that fit the open step. Readable in light and dark themes. Only in Live
+  research mode, so it respects the passcode.
+- Files: launch_app/companion.py (new), launch_app/app.py (three small additions: the import,
+  `state["page_money"]` in show_money so Quasong can read the money panel, and
+  `render_companion(...)` at the very end), WORKLOG.md
+- Status: working. Checked live from the command line and in headless Chrome: dragging (a
+  drag does not count as a click), open and minimize, a cited live answer with a table in
+  both themes. AppTest on all four stages in saved mode, no errors. Answers take 3-13s
+  (sonnet-5-5, low effort).
+- Next: bug fixes only.
+- For the other person: Amy, this push also merges your 3d94756 into notlongfen. If you rework app.py, keep the
+  import and the last line `render_companion(state, base, live=live and HAVE_KEYS)`, and the
+  `state["page_money"] = {...}` block after `payback(...)` in show_money. Long's priorities
+  sidebar work is still uncommitted and not in this push.
 ## 2026-12-12 12:21 PT · Amy via Claude
 - Did: Amy's two page changes, page only. (A) The mission is a banner at the top of
   every stage, "Meet in person." plus the use-case goal, closable with ✕ and restored
@@ -391,3 +414,20 @@ so each side knows the other's progress without asking.
 - Next: Amy checks it in the browser and on the hosted URL. No more features.
 - For the other person: Long, backend data the page still needs is unchanged from the
   12:21 entry: stage 3 returns no `budget`. Nothing else is needed.
+
+## 2026-12-12 12:36 PT · Amy via Claude
+- Did: merged `origin/notlongfen` (Long's Quasong chat companion, 12:22) into launch-app
+  so the hosted URL gets it. One conflict, in `money_panel` in app.py: Long's branch had
+  the earlier spreadsheet version of the panel. Kept the 12:30 panel (bars, pop-up
+  editor) and kept Long's three additions: the `companion` import, the
+  `state["page_money"]` block after `payback(...)`, rewritten to read the new panel's
+  values with the same keys, and `render_companion(...)` as the last line.
+- Files: launch_app/app.py, launch_app/companion.py (Long's, unchanged), WORKLOG.md
+- Status: working in "Saved results" with AppTest: all four stages, the panel closed and
+  open, no errors, and `page_money` is filled. **Quasong itself was not tested after the
+  merge** (it only shows in Live research mode, in a real browser).
+- Next: Amy checks the hosted URL.
+- For the other person: Long, please pull launch-app and check Quasong once in a
+  browser, including a question about "my numbers": `page_money` has the same keys as
+  before, and `cost_lines` now comes from the new panel. No backend data needed beyond
+  the stage 3 `budget` gap in the 12:21 entry.
