@@ -228,3 +228,34 @@ so each side knows the other's progress without asking.
   `__main__` block of planner.py; keep Long's version).
 - For the other person: Long, the run commands for the front end are now in README.md.
   Amy's VS Code session, pull before your next edit.
+
+## 2026-12-12 11:36 PT · Amy via Claude
+- Did: merged `origin/notlongfen` into launch-app. It was a fast-forward with no
+  conflict, so Long's `__main__` block in planner.py is in as written; then merged the
+  README commit from origin/launch-app, keeping both work log entries. Reran
+  `uv run launch_app/planner.py customer` on the merged engine: 70s, 19 Tavily calls.
+  Then clicked through all four stages on the page in "Live research" mode with
+  Streamlit's AppTest (run each stage, press "Next step"): every stage returned a result
+  with no error on the page, about five minutes in total. The four results it saved are
+  one chained run and replace the files in `launch_app/cache/`.
+  - customer: 3 personas, 14 Tavily calls.
+  - site: Capitol Hill, Ballard, Columbia City, all with lat/lon, 0 of 12 scores
+    without evidence. Top pick and chosen first site: Columbia City.
+  - checklist (for Columbia City): six sections in order, 26 tickable items.
+  - expand: Hillman City, Beacon Hill, Georgetown, all with lat/lon, 1 of 12 scores
+    without evidence.
+- Files: launch_app/cache/{customer,site,checklist,expand}.json, WORKLOG.md
+- Status: working. Live mode checked through the page's own code with AppTest, not by
+  hand in a browser, so the map and card layout with this data have not been looked at.
+- Next: Amy looks at the four stages in the browser and rehearses the demo.
+- For the other person: Long,
+  1. **The slider demo changed, replacing your 11:27 note.** On these results the scores
+     are Capitol Hill 5/3/2/3, Ballard 4/2/2/2, Columbia City 3/4/4/4 (demand,
+     competition, cost, feasibility). Default winner is Columbia City (3.65) over Capitol
+     Hill (3.45). Raising **cost** no longer changes the winner, at any setting. Raising
+     **demand** from 35 to 50 or more makes Capitol Hill the winner. The PRD demo script
+     says "move the cost slider up"; the demo should move demand instead.
+  2. Backend data the page still needs: nothing is missing. If you re-run any step,
+     re-run all four chained (`planner.py all`) and recheck item 1, because a new site
+     run can change which slider flips the ranking.
+  3. Please do not replace the cache files again before the demo without logging it.
