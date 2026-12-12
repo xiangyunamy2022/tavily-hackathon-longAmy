@@ -12,7 +12,7 @@ From the repo root, with `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` in `.env`:
 ```bash
 uv sync
 uv run streamlit run launch_app/app.py     # the page
-uv run launch_app/planner.py site          # one step in the terminal: site | customer | expand
+uv run launch_app/planner.py customer      # one step in the terminal: customer | site | checklist | expand
 ```
 
 Without keys the page still opens in "Saved results" mode and shows made-up sample data, so

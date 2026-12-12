@@ -73,3 +73,19 @@ so each side knows the other's progress without asking.
 - For the other person: Long, the step names in planner.py will become site, customer,
   checklist, expand. If you are editing planner.py now, log it here first so we do not
   collide.
+
+## 2026-12-12 11:20 PT · Amy via Claude
+- Did: rebuilt the page to match Amy's sketch: a progress line with a "Next step" button
+  and one stage on screen at a time. Order is now 1 find customers, 2 find a site (with a
+  map of the candidates), 3 launch checklist (six sections, tickable), 4 expand (site
+  tracker plus map). Added the use-case list with "Community social café" first; its goal
+  is passed to Claude. planner.py: new `checklist` step, `site` now takes the customer
+  profile, candidates carry approximate lat/lon for the map, permits moved from `site` to
+  `checklist`, MAX_TURNS raised from 6 to 8. Working name on the page: "Third Place".
+- Files: launch_app/app.py, launch_app/planner.py, launch_app/sample_results/*.json,
+  launch_app/README.md
+- Status: partly working. All four stages tested with sample data. **Still no live Claude
+  or Tavily run.** PRD.md still lists the old order (site before customers).
+- Next: Amy adds API keys and runs stage 1 live.
+- For the other person: Long, pull before touching planner.py; its steps and schemas
+  changed. First live test is now `uv run launch_app/planner.py customer`.

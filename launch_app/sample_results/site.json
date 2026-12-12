@@ -2,6 +2,8 @@
   "candidates": [
     {
       "name": "Sample neighborhood A",
+      "lat": 47.62,
+      "lon": -122.32,
       "scores": {
         "demand": {
           "score": 5,
@@ -31,6 +33,8 @@
     },
     {
       "name": "Sample neighborhood B",
+      "lat": 47.67,
+      "lon": -122.38,
       "scores": {
         "demand": {
           "score": 4,
@@ -60,6 +64,8 @@
     },
     {
       "name": "Sample neighborhood C",
+      "lat": 47.56,
+      "lon": -122.29,
       "scores": {
         "demand": {
           "score": 3,
@@ -86,16 +92,6 @@
           "evidence": true
         }
       }
-    }
-  ],
-  "permits": [
-    {
-      "text": "Sample: a business license would be listed here.",
-      "source": "https://example.com/sample"
-    },
-    {
-      "text": "Sample: a food permit would be listed here.",
-      "source": "https://example.com/sample"
     }
   ],
   "summary": "Sample summary. A real run explains what separates the neighborhoods.",

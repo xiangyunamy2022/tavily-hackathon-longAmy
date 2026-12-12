@@ -4,7 +4,7 @@ One function matters to the rest of the app:
 
     run_step(step, inputs, on_event=print) -> dict
 
-`step` is "site", "customer" or "expand". The returned dict follows RESULT_SCHEMAS[step]
+`step` is "customer", "site", "checklist" or "expand". The returned dict follows RESULT_SCHEMAS[step]
 plus a "meta" entry (inputs, model, the searches that were run, timestamp).
 
 Try it from the repo root:
@@ -25,8 +25,20 @@ from tavily import TavilyClient
 from scoring import CRITERIA
 
 MODEL = os.getenv("LAUNCH_APP_MODEL", "claude-sonnet-5-5")
-MAX_TURNS = 6  # research turns; the last one is reserved for submitting the result
+MAX_TURNS = 8  # research turns; the last one is reserved for submitting the result
 MAX_PAGE_CHARS = 6000  # per extracted page, to keep requests small and fast
+
+# Use case -> what the owner is trying to achieve. Shown in the page and given to Claude.
+USE_CASES = {
+    "Community social café": (
+        "Bring neighbors together in person instead of online. Value evidence of unmet need "
+        "for places to gather: few community spaces, strong turnout at local events, "
+        "reviews asking for room to sit and talk."
+    ),
+    "Bookstore café": "A quiet place to read, browse and linger over coffee.",
+    "Quick coffee and breakfast": "Fast, high-volume morning service for commuters.",
+    "Afternoon tea": "A sit-down afternoon destination built around tea and pastry.",
+}
 
 # ---------------------------------------------------------------- tools
 
@@ -86,6 +98,8 @@ _CANDIDATE = {
     "type": "object",
     "properties": {
         "name": {"type": "string", "description": "Neighborhood name."},
+        "lat": {"type": "number", "description": "Approximate latitude of its centre, from your own knowledge. Only used to place a map pin."},
+        "lon": {"type": "number", "description": "Approximate longitude of its centre."},
         "scores": {
             "type": "object",
             "properties": {c: _SCORE for c in CRITERIA},
@@ -109,14 +123,32 @@ RESULT_SCHEMAS = {
         "type": "object",
         "properties": {
             "candidates": {"type": "array", "items": _CANDIDATE},
-            "permits": {
+            "summary": _SUMMARY,
+        },
+        "required": ["candidates", "summary"],
+    },
+    "checklist": {
+        "type": "object",
+        "properties": {
+            "sections": {
                 "type": "array",
-                "items": _CITED,
-                "description": "Licenses and permits this business needs, one per item.",
+                "description": "One per stage, in the order given in the task.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "stage": {"type": "string"},
+                        "items": {
+                            "type": "array",
+                            "items": _CITED,
+                            "description": "Two to four actions, one sentence each.",
+                        },
+                    },
+                    "required": ["stage", "items"],
+                },
             },
             "summary": _SUMMARY,
         },
-        "required": ["candidates", "permits", "summary"],
+        "required": ["sections", "summary"],
     },
     "customer": {
         "type": "object",
@@ -180,7 +212,8 @@ RESULT_SCHEMAS = {
 SYSTEM = """Today is {today}. You are a research analyst helping someone start a local business.
 
 Business: {business}
-Concept: {concept}
+Use case: {concept}
+What the owner wants it to achieve: {goal}
 City: {city}
 
 Use tavily_search and tavily_extract to gather current evidence, then call submit_result once.
@@ -200,21 +233,32 @@ Scoring criteria, each from 1 (bad for the owner) to 5 (good for the owner):
 """
 
 STEP_TASKS = {
-    "site": (
-        "Step 1, find a site. Score each of these candidate neighborhoods on all four "
-        "criteria: {neighborhoods}. Also list the licenses and permits this business needs "
-        "to open in {city}. In the summary, say what separates the neighborhoods; do not "
-        "name a winner, because the app ranks them with the owner's own weights."
-    ),
     "customer": (
-        "Step 2, find the customer profile for {neighborhood}. Describe the likely customer "
-        "groups, what draws people to the area (offices, campuses, transit, events), and "
-        "what nearby competitors are missing according to their reviews. Then judge how "
-        "well the owner's concept fits, and suggest a better one only if the evidence "
-        "points elsewhere."
+        "Stage 1, find the customers. For this use case in {city}, looking at these "
+        "candidate neighborhoods: {neighborhoods}. Describe the likely customer groups, "
+        "what draws people to these areas (offices, campuses, transit, events, community "
+        "groups), and what existing cafés and gathering places are missing according to "
+        "their reviews. Then judge how well the owner's use case fits these customers, and "
+        "suggest a better one only if the evidence points elsewhere."
+    ),
+    "site": (
+        "Stage 2, find a site. The customers the owner wants to reach:\n{profile}\n\n"
+        "Score each of these candidate neighborhoods on all four criteria: {neighborhoods}. "
+        "In the summary, say what separates the neighborhoods; do not name a winner, "
+        "because the app ranks them with the owner's own weights."
+    ),
+    "checklist": (
+        "Stage 3, the launch checklist for opening in {neighborhood}. Give one section for "
+        "each of these stages, in this order: Licenses and permits; Space and menu; "
+        "Suppliers and equipment; Budget and funding; Hiring and training; Opening and "
+        "community launch. Each item is one concrete action. Research the local specifics "
+        "(official permit pages, local suppliers, typical local costs, community groups and "
+        "events to partner with) and cite them. An item of general advice that rests on no "
+        "page you retrieved is allowed, with source ''. Shape Space and menu and the "
+        "community launch around what the owner wants the place to achieve."
     ),
     "expand": (
-        "Step 3, expand to more sites. The first site is in {neighborhood}. What worked "
+        "Stage 4, expand to more sites. The first site is in {neighborhood}. What worked "
         "there:\n{profile}\n\nPick three other neighborhoods in {city} that resemble it and "
         "may have thinner competition (not any of: {neighborhoods}), and score each on all "
         "four criteria. Advise what to share across sites, such as central production and "
@@ -258,6 +302,9 @@ def _clean(step: str, result: dict) -> dict:
     for key, spec in RESULT_SCHEMAS[step]["properties"].items():
         result.setdefault(key, [] if spec["type"] == "array" else "")
     for cand in result.get("candidates", []):
+        for key in ("lat", "lon"):  # map pins are optional
+            if not isinstance(cand.get(key), (int, float)):
+                cand[key] = None
         scores = cand.setdefault("scores", {})
         for c in CRITERIA:
             s = scores.setdefault(c, {})
@@ -286,6 +333,7 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
     fields = {
         "business": inputs["business"],
         "concept": inputs["concept"],
+        "goal": USE_CASES.get(inputs["concept"], "Not stated."),
         "city": inputs["city"],
         "neighborhoods": ", ".join(inputs.get("neighborhoods", [])),
         "neighborhood": inputs.get("neighborhood", ""),
@@ -358,7 +406,7 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
 
 DEMO_INPUTS = {
     "business": "Café and bakery",
-    "concept": "Bookstore café",
+    "concept": "Community social café",
     "city": "Seattle, WA",
     "neighborhoods": ["Capitol Hill", "Ballard", "Columbia City"],
     "neighborhood": "Capitol Hill",

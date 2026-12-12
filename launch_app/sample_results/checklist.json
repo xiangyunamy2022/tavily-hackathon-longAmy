@@ -1,0 +1,86 @@
+{
+  "sections": [
+    {
+      "stage": "Licenses and permits",
+      "items": [
+        {
+          "text": "Sample: a researched action would appear here.",
+          "source": "https://example.com/sample"
+        },
+        {
+          "text": "Sample: a general-advice action would appear here.",
+          "source": ""
+        }
+      ]
+    },
+    {
+      "stage": "Space and menu",
+      "items": [
+        {
+          "text": "Sample: a researched action would appear here.",
+          "source": "https://example.com/sample"
+        },
+        {
+          "text": "Sample: a general-advice action would appear here.",
+          "source": ""
+        }
+      ]
+    },
+    {
+      "stage": "Suppliers and equipment",
+      "items": [
+        {
+          "text": "Sample: a researched action would appear here.",
+          "source": "https://example.com/sample"
+        },
+        {
+          "text": "Sample: a general-advice action would appear here.",
+          "source": ""
+        }
+      ]
+    },
+    {
+      "stage": "Budget and funding",
+      "items": [
+        {
+          "text": "Sample: a researched action would appear here.",
+          "source": "https://example.com/sample"
+        },
+        {
+          "text": "Sample: a general-advice action would appear here.",
+          "source": ""
+        }
+      ]
+    },
+    {
+      "stage": "Hiring and training",
+      "items": [
+        {
+          "text": "Sample: a researched action would appear here.",
+          "source": "https://example.com/sample"
+        },
+        {
+          "text": "Sample: a general-advice action would appear here.",
+          "source": ""
+        }
+      ]
+    },
+    {
+      "stage": "Opening and community launch",
+      "items": [
+        {
+          "text": "Sample: a researched action would appear here.",
+          "source": "https://example.com/sample"
+        },
+        {
+          "text": "Sample: a general-advice action would appear here.",
+          "source": ""
+        }
+      ]
+    }
+  ],
+  "summary": "Sample summary. A real run says what to do first.",
+  "meta": {
+    "sample": true
+  }
+}

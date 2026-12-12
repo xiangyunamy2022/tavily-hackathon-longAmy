@@ -2,6 +2,8 @@
   "candidates": [
     {
       "name": "Sample neighborhood D",
+      "lat": 47.66,
+      "lon": -122.31,
       "scores": {
         "demand": {
           "score": 4,
@@ -31,6 +33,8 @@
     },
     {
       "name": "Sample neighborhood E",
+      "lat": 47.58,
+      "lon": -122.39,
       "scores": {
         "demand": {
           "score": 3,
@@ -60,6 +64,8 @@
     },
     {
       "name": "Sample neighborhood F",
+      "lat": 47.7,
+      "lon": -122.34,
       "scores": {
         "demand": {
           "score": 4,

@@ -19,7 +19,7 @@
     "score": 4,
     "reason": "Sample reason for the fit score."
   },
-  "suggested_concept": "Sample concept",
+  "suggested_concept": "Sample use case",
   "summary": "Sample summary. A real run describes the likely customer.",
   "meta": {
     "sample": true
