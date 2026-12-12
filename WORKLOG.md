@@ -152,3 +152,14 @@ so each side knows the other's progress without asking.
      steering those toward city, transit or neighborhood-association pages.
   5. Speed: `customer` took 87 seconds. If any other step goes over two minutes, try
      `search_depth="basic"` or fewer results and log the new time.
+
+## 2026-12-12 11:26 PT · Amy via Claude (chat session)
+- Did: put the run instructions at the top of the root README.md: clone, checkout
+  launch-app, install uv, `uv sync`, start the page, how saved-results mode and live mode
+  work, and how to test the backend alone. The starter's README is kept below it.
+- Files: README.md
+- Status: working (documentation only)
+- Next: merge Long's `notlongfen` branch into launch-app (conflict only in the
+  `__main__` block of planner.py; keep Long's version).
+- For the other person: Long, the run commands for the front end are now in README.md.
+  Amy's VS Code session, pull before your next edit.
