@@ -1,0 +1,61 @@
+# Work log
+
+A shared, append-only record of what Amy and Long (and their Claude sessions) have done,
+so each side knows the other's progress without asking.
+
+## Rules
+
+1. **Read this file before starting work**, after `git pull`.
+2. **Append only.** Add a new entry at the bottom. Never edit, reorder or delete an
+   existing entry, even to fix a typo. To correct something, add a new entry that says so.
+3. **One entry per chunk of work**, written when you push. Keep it short.
+4. **Pull before you append** (`git pull --rebase`), then commit and push the log together
+   with the work it describes. If git reports a conflict in this file, keep both entries.
+5. Never put API keys or other secrets here.
+
+## Entry format
+
+```
+## YYYY-MM-DD HH:MM PT · Name (add "via Claude" if an agent did the work)
+- Did: what changed, in one or two lines
+- Files: the files touched
+- Status: working / partly working / broken, and how it was checked
+- Next: what this person will do next
+- For the other person: anything they need to know or do (or "nothing")
+```
+
+---
+
+## 2026-12-12 10:35 PT · Amy via Claude
+- Did: chose track 2 (Main Street). Defined the product: an app that helps someone start a
+  local business in three steps (find a site, find the customer profile, expand to more
+  sites), with a café and bakery in Seattle as the demo case. Wrote the PRD, including the
+  weighted scoring model and the Amy/Long task split.
+- Files: PRD.md
+- Status: plan only
+- Next: first version of the code
+- For the other person: Long, read PRD.md, especially "Team and task split". You own
+  `launch_app/planner.py` and `launch_app/scoring.py`.
+
+## 2026-12-12 10:44 PT · Amy via Claude
+- Did: created the `launch-app` branch with a first version of the whole app: research
+  loop (Claude + Tavily, one prompt per step, results returned through a `submit_result`
+  tool), weighted ranking, Streamlit page, and made-up sample results. Added streamlit to
+  the project dependencies.
+- Files: launch_app/planner.py, launch_app/scoring.py, launch_app/app.py,
+  launch_app/sample_results/*.json, launch_app/README.md, pyproject.toml, uv.lock
+- Status: partly working. The page and ranking were tested with sample data, and the loop
+  with stand-in clients. **No live Claude or Tavily call has been run yet** (no API keys
+  in the session that wrote it).
+- Next: Amy builds out the page and picks the three demo neighborhoods.
+- For the other person: Long, please run `uv sync`, add both keys to `.env`, then
+  `uv run launch_app/planner.py site`. Log whether it works and how long it takes. If
+  criteria come back as "no evidence found", raise `MAX_TURNS` in planner.py.
+
+## 2026-12-12 10:46 PT · Amy via Claude
+- Did: added this work log and a rule in AGENTS.md telling coding agents to read and
+  append to it.
+- Files: WORKLOG.md, AGENTS.md, .gitattributes
+- Status: working
+- Next: as above
+- For the other person: Long, add an entry here each time you push.

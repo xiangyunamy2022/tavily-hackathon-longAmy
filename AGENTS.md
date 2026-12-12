@@ -31,3 +31,12 @@ Start with the `tavily-search` skill.
 - **Environment & tooling:** Python is managed with `uv`. Run `uv sync` once, then `uv run <command>`. Secrets live in `.env` (see `.env.example`) — never commit or print their values.
 - **Style:** keep examples short and hackable. One notebook or script should show one clear idea.
 - **Build Day projects:** the ideas in `IDEAS.md` under "More ideas" and the demo questions in the scripts are illustrations only. Do not propose them as the builder's project. Ask which track and problem area they picked, then help them build that.
+
+## Team work log (Amy and Long)
+
+Two people, each with their own Claude session, are building `launch_app/` on the `launch-app` branch.
+
+- **Before starting work:** `git pull`, then read `WORKLOG.md` to see what the other person has done. Read `PRD.md` for the plan and the task split.
+- **When you push work:** append one entry to the bottom of `WORKLOG.md` in the format that file describes, and commit it with the work.
+- **Append only.** Never edit, reorder or delete existing entries in `WORKLOG.md`. To correct one, add a new entry.
+- If git reports a conflict in `WORKLOG.md`, keep both entries.
