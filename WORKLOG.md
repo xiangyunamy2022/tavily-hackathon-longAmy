@@ -59,3 +59,17 @@ so each side knows the other's progress without asking.
 - Status: working
 - Next: as above
 - For the other person: Long, add an entry here each time you push.
+
+## 2026-12-12 11:00 PT · Amy via Claude
+- Did: sharpened the product in the PRD. The demo case is now a community social café and
+  bakery whose purpose is more in-person socializing in Seattle neighborhoods. Added an
+  "Owner journey" of eleven stages, and the page grows from three steps to four: 1 find a
+  site, 2 customer profile, 3 launch checklist (permits, space and menu, suppliers, budget,
+  hiring, community launch), 4 expand.
+- Files: PRD.md
+- Status: PRD updated. **The code still has the old three steps**; the checklist step and
+  the new use-case list are not built yet.
+- Next: Amy via Claude adds the checklist step to planner.py and app.py.
+- For the other person: Long, the step names in planner.py will become site, customer,
+  checklist, expand. If you are editing planner.py now, log it here first so we do not
+  collide.

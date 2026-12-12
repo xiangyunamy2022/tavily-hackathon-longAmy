@@ -4,12 +4,12 @@ Dec 12, 2026 · @Amy
 
 ## Summary
 
-The app guides a first-time owner through three decisions: where to open, who the customers are, and where to expand next. Every recommendation is scored against live web evidence and links to its sources.
+The app helps someone open a neighborhood café and bakery that brings Seattle residents together in person, at a time when much socializing has moved online. It guides the owner from choosing a use case through opening and on to a second location. Every recommendation is scored against live web evidence and links to its sources.
 
 - **Track:** Main Street (helping locals build a business and compete locally)
 - **Required stack:** Claude and Tavily
 - **Deadline:** submission at 1:00 pm on Saturday, December 12
-- **Demo case:** a café and bakery in Seattle
+- **Demo case:** a community social café and bakery in Seattle
 - **Deliverable:** a working one-page web app and a short live demo
 
 ## Users and the problem
@@ -20,21 +20,40 @@ The facts they need are public but scattered across commercial listings, city pe
 
 The app closes that gap by gathering the evidence in minutes and turning it into a ranked, explained recommendation.
 
+## Owner journey
+
+Opening a café and bakery takes eleven stages. The demo researches four of them live and covers six in one cited launch checklist.
+
+| Stage | What the owner decides | In the demo |
+| --- | --- | --- |
+| 1. Choose a use case | What the café is for: community social café, bookstore café, quick coffee and breakfast, or afternoon tea | Chosen in the sidebar, then checked against evidence in Step 2 |
+| 2. Find a site | Which neighborhood to open in | Step 1, live research |
+| 3. Know the customers | Who will come, and what nearby places fail to offer them | Step 2, live research |
+| 4. Licenses and permits | Which approvals are needed and in what order | Step 3 checklist |
+| 5. Space and menu | Layout and menu that suit the use case, such as shared tables and room for events | Step 3 checklist |
+| 6. Suppliers and equipment | Where ingredients and equipment come from | Step 3 checklist |
+| 7. Budget and funding | Startup costs and how to pay for them | Step 3 checklist |
+| 8. Hiring and training | Who to hire before opening | Step 3 checklist |
+| 9. Opening and community launch | First events and partnerships with local groups | Step 3 checklist |
+| 10. Run and improve | Weekly ordering and what to change | Roadmap |
+| 11. Expand | Where to open next and what to share across sites | Step 4, live research |
+
 ## User flow
 
-The owner works through three steps on one page. Each step uses the result of the one before it.
+The owner works through four steps on one page. Each step uses the result of the one before it.
 
 **Inputs, entered once**
 
 - Business type, such as café and bakery
-- Concept: bookstore café, social hangout, quick coffee and breakfast, or afternoon tea
+- Use case: community social café, bookstore café, quick coffee and breakfast, or afternoon tea
 - City, and two or three candidate neighborhoods
 
 **Steps**
 
-1. **Find a site.** The app scores each candidate neighborhood and ranks them. The owner sees a score table, a one-paragraph reason for the top pick, the permits that apply, and source links.
-2. **Find the customer profile.** For the chosen neighborhood, the app describes the likely customers, what draws them to the area, and what nearby competitors are missing according to their reviews. It then says how well the owner's concept fits and suggests a better one if the evidence points elsewhere.
-3. **Expand to more sites.** Using the first site's profile, the app ranks other neighborhoods that resemble it and have thinner competition. It also advises what to share across sites, such as central baking and pooled ordering, and notes current supplier cost news.
+1. **Find a site.** The app scores each candidate neighborhood and ranks them. The owner sees a score table, a one-paragraph reason for the top pick, and source links.
+2. **Find the customer profile.** For the chosen neighborhood, the app describes the likely customers, what draws them to the area, and what nearby places are missing according to their reviews. It then says how well the owner's use case fits and suggests a better one if the evidence points elsewhere.
+3. **Get a launch checklist.** The app produces a cited checklist for stages 4 to 9 of the journey: permits, space and menu, suppliers, budget, hiring, and a community launch.
+4. **Expand to more sites.** Using the first site's profile, the app ranks other neighborhoods that resemble it and have thinner competition. It also advises what to share across sites, such as central baking and pooled ordering, and notes current supplier cost news.
 
 ## Decision model
 
@@ -53,7 +72,9 @@ The app uses a weighted scoring model computed fresh on each request. Nothing is
 - Application code, not Claude, multiplies the scores by the weights and ranks the candidates, so the ranking is reproducible.
 - The owner can change the weights with sliders, and the ranking updates without a new search.
 - A criterion with no evidence is scored 3 and flagged as "no evidence found" rather than guessed.
-- Step 3 takes the first site's profile as input, which is how the app carries forward what worked.
+- Step 4 takes the first site's profile as input, which is how the app carries forward what worked.
+
+For the community social café use case, Demand also counts evidence of unmet need for places to gather, such as few community spaces nearby or strong turnout at local events.
 
 ## How Claude and Tavily are used
 
@@ -71,9 +92,9 @@ Permit and zoning searches are limited to official city, county, and state sites
 
 **Must have for the demo**
 
-- One page with the inputs and three step buttons
+- One page with the inputs and four step buttons
 - Step 1 returns a score table for two or three neighborhoods, a ranked result, and source links
-- Steps 2 and 3 return a short written recommendation with source links
+- Steps 2, 3 and 4 return a short written result with source links
 - Scores come back from Claude as JSON, and the weighted total is computed in code
 - Saved results for the demo case, so the demo still runs if the network fails
 
@@ -133,7 +154,7 @@ The work is split by file so that Long and Amy never edit the same thing. The tw
 
 - **11:00:** keys work, and the sample JSON shows on the page
 - **11:45:** Step 1 runs live end to end, and the two halves are connected
-- **12:15:** all three steps work
+- **12:15:** all four steps work
 - **12:30:** no new features; Amy does the backup and submission while Long fixes bugs only
 
 **Working in the repo**
@@ -149,27 +170,27 @@ The plan leaves the last 30 minutes for the backup and the submission, with no n
 | --- | --- | --- |
 | 10:40–11:00 | Set both API keys, run `uv sync`, run the starter's smoke test | The starter prints a cited answer |
 | 11:00–11:45 | Step 1 end to end: prompt, JSON scores, weighted ranking, plain page | A ranked table appears for the demo case |
-| 11:45–12:15 | Steps 2 and 3, reusing the same loop with new prompts | All three steps return results |
+| 11:45–12:15 | Steps 2, 3 and 4, reusing the same loop with new prompts | All four steps return results |
 | 12:15–12:30 | Sliders, source links, page cleanup | The page is presentable |
 | 12:30–12:45 | Save results for the demo case and record a backup video | The demo runs with the network off |
 | 12:45–1:00 | README and submission | Submitted |
 
-If Step 1 is not working by 12:00, drop Step 3 and present a two-step app.
+If Step 1 is not working by 12:00, drop Step 4 and present a three-step app.
 
 ## Demo script and success criteria
 
 The demo follows one owner from an idea to a second location in about three minutes.
 
-1. Enter "café and bakery", the bookstore café concept, and three Seattle neighborhoods.
+1. Enter "café and bakery", the community social café use case, and three Seattle neighborhoods.
 2. Run Step 1 and show the ranked table, then open one source link to prove the evidence is live.
 3. Move the cost slider up and show the ranking change.
 4. Run Step 2 and read the customer profile and the gap competitors leave.
-5. Run Step 3 and show the recommended second neighborhood and what to centralize.
+5. Run Step 3 and show the launch checklist, then Step 4 for the recommended second neighborhood and what to centralize.
 6. Close with the roadmap: connecting the owner's sales data so the app learns from results.
 
 **The build succeeds if**
 
-- All three steps return a result for the demo case
+- All four steps return a result for the demo case
 - Every score has a reason and a working source link
 - The ranking changes when the weights change
 - The demo runs from saved results without the network
