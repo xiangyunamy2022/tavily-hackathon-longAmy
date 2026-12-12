@@ -545,3 +545,26 @@ so each side knows the other's progress without asking.
   companion.py at 12:48; this push is a snapshot of those files at 12:49. README.md,
   launch_app/README.md, PITCH.md, output/ and cache/customer.json were left uncommitted.
   On stage 3 the panel and the main money section show the same figures side by side.
+
+## 2026-12-12 12:58 PT · Long via Claude
+- Did: **The page shows what is going on.** (1) A status strip under the mission banner:
+  steps ready, steps out of date, a pulsing "Researching…" chip with the live lookup count,
+  time and current search, and the latest event. (2) A 🔔 activity log next to it with every
+  event on the page, newest first. (3) The progress line shows each step's own state: ready
+  (with lookups), out of date, researching, not run. (4) Toasts for research start, finish and
+  failure, saved results loaded, a slider change that flips the top pick, inputs that make steps
+  out of date, rent or budget over the limit, payback never reached, checklist progress
+  (balloons when everything is ticked). (5) Quasong's face and speech bubble follow the same
+  events, with seven statuses: idle, thinking, searching, celebrate, worried, error, sleepy.
+  Fixed: during a long research run the page showed a full-size croissant at the top, because
+  style-only `st.html` is cleared at the start of each rerun. Quasong's CSS is now a normal
+  markdown element.
+- Files: the code went out in b917939 (app.py, companion.py, style.css). This commit adds
+  README.md, launch_app/README.md, PITCH.md, output/pdf/Third-Place-Pitch.pdf and the
+  refreshed cache/customer.json and cache/site.json, which were left uncommitted.
+- Status: working in saved mode. AppTest click-through of all four stages, slider flip and
+  out-of-date checks, no errors. A 40-second test page shows no croissant mid-run. The live
+  progress strip has not been watched during a real live run yet.
+- Next: bug fixes only.
+- For the other person: everything goes through `say(state, kind, text, toast=..., once=...)`
+  in companion.py. Use it for new notices so the toast, Quasong and the activity log agree.

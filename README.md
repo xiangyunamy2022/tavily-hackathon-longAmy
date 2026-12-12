@@ -27,9 +27,9 @@ uv run streamlit run launch_app/app.py
 The page opens at http://localhost:8501. If Streamlit asks for an email, press Enter.
 On Windows, install uv with `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
 
-**Without API keys** the page runs in "Saved results" mode, replaying the last saved run of
-each stage (or made-up sample data where none exists). That is enough to click through all
-four stages.
+**Without API keys** the page runs in "Saved results" mode using the Seattle research in
+`launch_app/demo/`. The [three-minute walkthrough](launch_app/README.md#three-minute-walkthrough)
+covers all four stages, including the break-even calculator.
 
 **For live research** create a `.env` file and paste in a Claude key and a Tavily key, then
 restart the app:
