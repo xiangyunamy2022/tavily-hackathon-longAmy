@@ -4,8 +4,13 @@ Claude answers in chat and uses the same Tavily tools as the engine (search and 
 whenever a question needs fresh facts. It also sees a snapshot of what the four steps
 found, so "why did Ballard win?" and "anything new near my site this week?" both work.
 
-    from companion import render_companion
-    render_companion(state, base, live=True)
+    from companion import quasong_status_slot, render_companion, say
+    quasong_status_slot(state)          # near the top: Quasong's face and speech bubble
+    say(state, "searching", "Looking up rents…", toast=True)  # face, bubble text, notification
+    render_companion(state, base, live=True)  # at the very end: the bubble and chat window
+
+Statuses (each has its own face and animation): idle, thinking, searching, celebrate,
+worried, error, sleepy.
 
 Try it without the page (from the repo root):
     uv run launch_app/companion.py "What's opening in Ballard this month?"
@@ -14,6 +19,7 @@ Try it without the page (from the repo root):
 from __future__ import annotations
 
 import base64
+import html
 import json
 import re
 import sys
@@ -275,8 +281,8 @@ def quick_asks(state, base: dict) -> list[str]:
 
 
 # A singing croissant: Qua(croissant) + song. Drawn by hand so it needs no image file.
-LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs><linearGradient id="qg" x1="0" y1="0" x2="0" y2="1">
+# One body, and a face plus a prop for each status, so the picture shows what is going on.
+_BODY = """<defs><linearGradient id="qg" x1="0" y1="0" x2="0" y2="1">
 <stop offset="0" stop-color="#FCD98A"/><stop offset=".55" stop-color="#EFA845"/><stop offset="1" stop-color="#C9731F"/></linearGradient></defs>
 <g stroke="#7A3F0E" stroke-width="2" stroke-linejoin="round" fill="url(#qg)">
 <path d="M3 52 C1 45 5 38 12 37 L17 46 C12 51 7 54 3 52 Z"/>
@@ -288,21 +294,71 @@ LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <g stroke="#A85A17" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".75">
 <path d="M23 22 Q32 18 41 22"/><path d="M13 32 Q16 38 15 44"/><path d="M51 32 Q48 38 49 44"/>
 <path d="M7 42 Q9 46 8 50"/><path d="M57 42 Q55 46 56 50"/></g>
-<ellipse cx="27" cy="20.5" rx="3.5" ry="1.4" fill="#fff" opacity=".5"/>
-<path d="M25 31 q2.5 -2.5 5 0" stroke="#3B1F07" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-<path d="M34 31 q2.5 -2.5 5 0" stroke="#3B1F07" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-<ellipse cx="24.5" cy="36" rx="2.4" ry="1.4" fill="#F28B82" opacity=".85"/>
-<ellipse cx="39.5" cy="36" rx="2.4" ry="1.4" fill="#F28B82" opacity=".85"/>
-<ellipse cx="32" cy="38.5" rx="3" ry="3.6" fill="#7A2E10" stroke="#3B1F07" stroke-width="1.2"/>
-<ellipse cx="32" cy="40" rx="1.8" ry="1.3" fill="#F07A6A"/>
-<g fill="#7A3F0E" stroke="#7A3F0E" stroke-linecap="round">
-<line x1="54" y1="3" x2="54" y2="14" stroke-width="1.8"/>
-<path d="M54 3 q6 1.5 6.5 7" fill="none" stroke-width="1.8"/>
-<ellipse cx="51.6" cy="14.3" rx="3" ry="2.2" transform="rotate(-20 51.6 14.3)"/>
-<line x1="45" y1="7" x2="45" y2="14" stroke-width="1.5"/>
-<ellipse cx="43.2" cy="14.2" rx="2.2" ry="1.6" transform="rotate(-20 43.2 14.2)"/></g>
-</svg>"""
-LOGO_URI = "data:image/svg+xml;base64," + base64.b64encode(LOGO_SVG.encode()).decode()
+<ellipse cx="27" cy="20.5" rx="3.5" ry="1.4" fill="#fff" opacity=".5"/>"""
+_INK = 'stroke="#3B1F07" stroke-width="1.8" fill="none" stroke-linecap="round"'
+_PARTS = {
+    "eyes_happy": f'<path d="M25 31 q2.5 -2.5 5 0" {_INK}/><path d="M34 31 q2.5 -2.5 5 0" {_INK}/>',
+    "eyes_open": ('<circle cx="27.5" cy="30" r="2.3" fill="#3B1F07"/><circle cx="36.5" cy="30" r="2.3" fill="#3B1F07"/>'
+                  '<circle cx="28.3" cy="29.2" r=".8" fill="#fff"/><circle cx="37.3" cy="29.2" r=".8" fill="#fff"/>'),
+    "eyes_up": ('<circle cx="28.3" cy="29" r="2.3" fill="#3B1F07"/><circle cx="37.3" cy="29" r="2.3" fill="#3B1F07"/>'
+                '<circle cx="29.2" cy="28" r=".8" fill="#fff"/><circle cx="38.2" cy="28" r=".8" fill="#fff"/>'),
+    "eyes_shut": f'<path d="M25 31 q2.5 1.8 5 0" {_INK}/><path d="M34 31 q2.5 1.8 5 0" {_INK}/>',
+    "eyes_x": f'<path d="M25.5 28.5 l4 4 m0 -4 l-4 4 M34.5 28.5 l4 4 m0 -4 l-4 4" {_INK}/>',
+    "brows_worry": f'<path d="M24.5 26 L29.5 24 M39.5 26 L34.5 24" {_INK}/>',
+    "cheeks": ('<ellipse cx="24.5" cy="36" rx="2.4" ry="1.4" fill="#F28B82" opacity=".85"/>'
+               '<ellipse cx="39.5" cy="36" rx="2.4" ry="1.4" fill="#F28B82" opacity=".85"/>'),
+    "mouth_sing": ('<ellipse cx="32" cy="38.5" rx="3" ry="3.6" fill="#7A2E10" stroke="#3B1F07" stroke-width="1.2"/>'
+                   '<ellipse cx="32" cy="40" rx="1.8" ry="1.3" fill="#F07A6A"/>'),
+    "mouth_grin": ('<path d="M26.5 36 Q32 45 37.5 36 Z" fill="#7A2E10" stroke="#3B1F07" stroke-width="1.2" stroke-linejoin="round"/>'
+                   '<ellipse cx="32" cy="40.3" rx="2.4" ry="1.2" fill="#F07A6A"/>'),
+    "mouth_o": '<ellipse cx="33" cy="38.5" rx="1.7" ry="2" fill="#7A2E10" stroke="#3B1F07" stroke-width="1"/>',
+    "mouth_smile": f'<path d="M29 37.5 Q32 40 35 37.5" {_INK}/>',
+    "mouth_wavy": f'<path d="M27 39 q1.25 -1.6 2.5 0 t2.5 0 t2.5 0 t2.5 0" {_INK}/>',
+    "mouth_frown": ('<path d="M28 41 Q32 35.5 36 41 Z" fill="#7A2E10" stroke="#3B1F07" stroke-width="1.2" '
+                    'stroke-linejoin="round"/>'),
+    "notes": ('<g fill="#7A3F0E" stroke="#7A3F0E" stroke-linecap="round">'
+              '<line x1="54" y1="3" x2="54" y2="14" stroke-width="1.8"/>'
+              '<path d="M54 3 q6 1.5 6.5 7" fill="none" stroke-width="1.8"/>'
+              '<ellipse cx="51.6" cy="14.3" rx="3" ry="2.2" transform="rotate(-20 51.6 14.3)"/>'
+              '<line x1="45" y1="7" x2="45" y2="14" stroke-width="1.5"/>'
+              '<ellipse cx="43.2" cy="14.2" rx="2.2" ry="1.6" transform="rotate(-20 43.2 14.2)"/></g>'),
+    "thought": ('<g fill="#fff" stroke="#7A3F0E" stroke-width="1.3"><circle cx="46" cy="15" r="1.6"/>'
+                '<circle cx="51" cy="10" r="2.3"/><ellipse cx="57.5" cy="4.5" rx="5" ry="3.6"/></g>'
+                '<g fill="#7A3F0E"><circle cx="55.3" cy="4.6" r=".7"/><circle cx="57.5" cy="4.6" r=".7"/>'
+                '<circle cx="59.7" cy="4.6" r=".7"/></g>'),
+    "magnifier": ('<line x1="55" y1="14" x2="61" y2="20" stroke="#3B1F07" stroke-width="3.4" stroke-linecap="round"/>'
+                  '<circle cx="50.5" cy="9.5" r="6.2" fill="#DDF1FF" fill-opacity=".75" stroke="#3B1F07" stroke-width="2.2"/>'
+                  '<path d="M47.5 7.5 q1.5 -2 4 -2" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>'),
+    "sparkles": "".join(
+        f'<path d="M{x} {y - r} L{x + r / 4} {y - r / 4} L{x + r} {y} L{x + r / 4} {y + r / 4} L{x} {y + r} '
+        f'L{x - r / 4} {y + r / 4} L{x - r} {y} L{x - r / 4} {y - r / 4} Z" fill="#FFC83D" stroke="#B7791F" stroke-width=".8"/>'
+        for x, y, r in ((8, 11, 5), (54, 8, 6), (60, 22, 3.5), (15, 3.5, 3))
+    ),
+    "sweat": ('<path d="M45 18 q-3 4.5 0 6.5 q3 -2 0 -6.5 Z" fill="#8FD3FF" stroke="#2F7FB5" stroke-width="1"/>'),
+    "zzz": ('<g fill="#7A3F0E" font-family="Georgia, serif" font-weight="700">'
+            '<text x="44" y="15" font-size="8">z</text><text x="50" y="10" font-size="10.5">z</text>'
+            '<text x="56.5" y="5.5" font-size="13">Z</text></g>'),
+}
+# status: (face parts, speech-bubble emoji, toast icon, accent color, croissant animation)
+STATUSES = {
+    "idle": ("eyes_happy cheeks mouth_sing notes", "♪", "🥐", "#E9A23B", "qs-bob 3.2s ease-in-out infinite"),
+    "thinking": ("eyes_up cheeks mouth_o thought", "💭", "💭", "#9C7BD1", "qs-tilt 1.4s ease-in-out infinite"),
+    "searching": ("eyes_open cheeks mouth_o magnifier", "🔎", "🔎", "#3D6E8F", "qs-scan 1s ease-in-out infinite"),
+    "celebrate": ("eyes_happy cheeks mouth_grin sparkles", "🎉", "🎉", "#3F7D58", "qs-hop .7s ease-out infinite"),
+    "worried": ("brows_worry eyes_open mouth_wavy sweat", "😬", "⚠️", "#D98A2B", "qs-shiver 2.4s ease-in-out infinite"),
+    "error": ("eyes_x mouth_frown sweat", "🫠", "🚨", "#B83A2E", "qs-shake .5s ease-in-out 3"),
+    "sleepy": ("eyes_shut cheeks mouth_smile zzz", "💤", "💤", "#8C7B6B", "qs-breathe 4s ease-in-out infinite"),
+}
+
+
+def face_uri(status: str = "idle") -> str:
+    """The croissant drawn for one status, as a data URI for <img> and chat avatars."""
+    parts = "".join(_PARTS[p] for p in STATUSES.get(status, STATUSES["idle"])[0].split())
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{_BODY}{parts}</svg>'
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+LOGO_URI = face_uri("idle")
 
 STYLE = """<style>
 :root { --qs-x: calc(100vw - 112px); --qs-y: calc(100vh - 120px); }
@@ -313,22 +369,45 @@ STYLE = """<style>
 }
 .st-key-quasong_bubble button {
   width: 84px; height: 84px; min-height: 0; padding: 0; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFFDF7, #FFE9C2) ; border: 3px solid #E9A23B;
-  box-shadow: 0 10px 24px rgba(120, 60, 10, .35); animation: qs-bob 3.2s ease-in-out infinite;
-  transition: transform .15s;
+  background: radial-gradient(circle at 35% 30%, #FFFDF7, #FFE9C2) ; border: 3px solid var(--qs-c, #E9A23B);
+  box-shadow: 0 10px 24px rgba(120, 60, 10, .35); transition: transform .15s, border-color .3s;
 }
-.st-key-quasong_bubble button::after {
-  content: ""; position: absolute; inset: 9px; background: url("LOGO_URI") center / contain no-repeat;
-}
-.st-key-quasong_bubble button:hover { transform: rotate(-8deg) scale(1.07); }
+.st-key-quasong_bubble button:hover { transform: scale(1.07); }
 .st-key-quasong_bubble button p { font-size: 0; }
-.st-key-quasong_bubble::before {
-  content: "♪ ask Quasong!"; position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%);
-  background: #8A4B12; color: #FFF4DC; font: 600 12px/1 sans-serif; padding: 5px 9px;
-  border-radius: 12px; white-space: nowrap; pointer-events: none; animation: qs-pop 4s ease-in-out infinite;
+/* The status layer sits on the bubble: the croissant for the current status and what it says.
+   It ignores the pointer, so clicks and drags reach the bubble underneath. */
+.st-key-quasong_status {
+  position: fixed !important; z-index: 1000002; pointer-events: none; width: 84px !important; height: 84px;
+  left: clamp(8px, var(--qs-x), calc(100vw - 92px)); top: clamp(30px, var(--qs-y), calc(100vh - 92px));
 }
+body:has(.st-key-quasong_window) .st-key-quasong_status,
+body:not(:has(.st-key-quasong_bubble)) .st-key-quasong_status { display: none; }
+.st-key-quasong_status * { pointer-events: none; }
+.qs-face { position: absolute; left: 9px; top: 9px; width: 66px; height: 66px; animation: var(--qs-anim); }
+body:has(.st-key-quasong_bubble button:hover) .qs-face { scale: 1.1; rotate: -8deg; }
+.qs-say {
+  position: absolute; top: -10px; translate: 0 -100%; right: -4px; width: max-content; max-width: 240px;
+  background: #FFFDF7; color: #2B1A0E; border: 2px solid var(--qs-c, #E9A23B); border-radius: 14px;
+  padding: 6px 10px; font: 500 12.5px/1.35 Inter, sans-serif; box-shadow: 0 6px 16px rgba(90, 45, 5, .22);
+  animation: qs-say-in .25s ease-out;
+}
+.qs-say b { color: var(--qs-c, #8A4B12); }
+.qs-say::after {
+  content: ""; position: absolute; top: 100%; right: 34px; border: 7px solid transparent;
+  border-top-color: var(--qs-c, #E9A23B);
+}
+html.qs-left .qs-say { right: auto; left: -4px; }
+html.qs-left .qs-say::after { right: auto; left: 34px; }
+html.qs-top .qs-say { top: 94px; translate: none; }
+html.qs-top .qs-say::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--qs-c, #E9A23B); }
+@keyframes qs-say-in { from { opacity: 0; } }
 @keyframes qs-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
-@keyframes qs-pop { 0%, 60%, 100% { opacity: 1; } 75%, 90% { opacity: 0; } }
+@keyframes qs-tilt { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+@keyframes qs-scan { 0%, 100% { translate: -3px 0; rotate: -4deg; } 50% { translate: 3px -2px; rotate: 4deg; } }
+@keyframes qs-hop { 0%, 100% { translate: 0 0; scale: 1; } 40% { translate: 0 -9px; scale: 1.06; } }
+@keyframes qs-shiver { 0%, 80%, 100% { translate: 0 0; } 84%, 92% { translate: -1.5px 0; } 88%, 96% { translate: 1.5px 0; } }
+@keyframes qs-shake { 0%, 100% { rotate: 0deg; } 25% { rotate: -12deg; } 75% { rotate: 12deg; } }
+@keyframes qs-breathe { 0%, 100% { scale: 1; } 50% { scale: .94; translate: 0 2px; } }
 .st-key-quasong_window {
   left: clamp(8px, var(--qs-x), calc(100vw - 488px)); top: clamp(8px, var(--qs-y), calc(100vh - 668px));
   width: 480px !important; max-height: min(660px, calc(100vh - 16px)); overflow: hidden auto;
@@ -383,7 +462,7 @@ STYLE = """<style>
 .st-key-quasong_head button, .st-key-quasong_head button * { color: #3B1F07 !important; }
 .st-key-quasong_head button:hover { background: rgba(255, 255, 255, .35) !important; }
 body.qs-dragging, body.qs-dragging * { cursor: grabbing !important; user-select: none !important; }
-</style>""".replace("LOGO_URI", LOGO_URI)
+</style>"""
 
 # Drag the bubble or the window's header. A drag never counts as a click, so dropping the
 # bubble does not open it. The spot is remembered in this browser.
@@ -391,7 +470,10 @@ DRAG_JS = """<script>
 (() => {
   if (window.__quasong) return; window.__quasong = true;
   const root = document.documentElement, KEY = "quasong-pos";
-  const put = (x, y) => { root.style.setProperty("--qs-x", x + "px"); root.style.setProperty("--qs-y", y + "px"); };
+  const put = (x, y) => {
+    root.style.setProperty("--qs-x", x + "px"); root.style.setProperty("--qs-y", y + "px");
+    root.classList.toggle("qs-left", x < innerWidth / 2); root.classList.toggle("qs-top", y < 160);
+  };
   try { const p = JSON.parse(localStorage.getItem(KEY)); if (p) put(p.x, p.y); } catch (e) {}
   let drag = null, lastDrag = 0;
   document.addEventListener("pointerdown", (e) => {
@@ -445,6 +527,62 @@ def render_companion(state, base: dict, live: bool) -> None:
     _companion(state, base, live)
 
 
+# ---------------------------------------------------------------- status and notifications
+
+DEFAULT_STATUS = {"kind": "idle", "text": "Click me to ask anything about your café ♪"}
+
+
+def _status_html(status: dict) -> str:
+    kind = status["kind"] if status["kind"] in STATUSES else "idle"
+    _, emoji, _, color, anim = STATUSES[kind]
+    return (
+        f"<style>:root {{ --qs-c: {color}; --qs-anim: {anim}; }}</style>"
+        f'<img class="qs-face" src="{face_uri(kind)}" alt="Quasong is {kind}">'
+        f'<div class="qs-say">{emoji} {html.escape(status["text"])}</div>'
+    )
+
+
+def quasong_status_slot(state) -> None:
+    """Draw Quasong's face and speech bubble. Call once near the top of the page, before any
+    say(), so live research can update it while it runs."""
+    with st.container(key="quasong_status"):
+        state["_quasong_slot"] = st.empty()
+    state["_quasong_slot"].markdown(_status_html(state.get("quasong_status", DEFAULT_STATUS)),
+                                    unsafe_allow_html=True)
+
+
+def say(state, kind: str, text: str, toast: bool = False, once: str | None = None) -> None:
+    """Tell the owner what is going on: Quasong's face and speech bubble change to `kind`,
+    and with toast=True a notification pops up too.
+
+    once="key": only speak when the text for that key changed since last time, so a
+    condition that holds on every rerun (stale results, over budget) speaks up once."""
+    said = state.setdefault("quasong_said", {})
+    if once is not None:
+        if said.get(once) == text:
+            return
+        said[once] = text
+    state["quasong_status"] = {"kind": kind, "text": text}
+    slot = state.get("_quasong_slot")
+    if slot is not None:
+        try:
+            slot.markdown(_status_html(state["quasong_status"]), unsafe_allow_html=True)
+        except Exception:  # e.g. called from a fragment rerun; the next full run draws it
+            pass
+    if toast:
+        st.toast(text, icon=STATUSES.get(kind, STATUSES["idle"])[2])
+
+
+def unsay(state, once: str) -> None:
+    """The condition behind a once= message is gone, so it may speak up again later."""
+    state.setdefault("quasong_said", {}).pop(once, None)
+
+
+def _brand(kind: str, text: str) -> str:
+    return (f'<div class="qs-brand"><img src="{face_uri(kind)}" alt=""><div><b>Quasong</b>'
+            f"<small>{html.escape(text)}</small></div></div>")
+
+
 try:
     import streamlit as st
 except ImportError:  # running from the command line without Streamlit
@@ -472,11 +610,9 @@ if st is not None:
 
         with st.container(key="quasong_window", gap="small"):
             with st.container(key="quasong_head", horizontal=True, vertical_alignment="center"):
-                st.markdown(
-                    f'<div class="qs-brand"><img src="{LOGO_URI}" alt=""><div><b>Quasong</b>'
-                    "<small>the singing croissant · flaky facts, fresh from the web ♪</small></div></div>",
-                    unsafe_allow_html=True,
-                )
+                now = state.get("quasong_status", DEFAULT_STATUS)
+                head = st.empty()  # shows what Quasong is doing, with the matching face
+                head.markdown(_brand(now["kind"], now["text"]), unsafe_allow_html=True)
                 st.button("", icon=":material/close_fullscreen:", key="quasong_min", type="tertiary",
                           on_click=_set_open, args=(False,), help="Back to a bubble")
             mood_col, new_col = st.columns([5, 1], vertical_alignment="center")
@@ -523,16 +659,31 @@ if st is not None:
                            "step_results": results_snapshot(state, base)}
                 sent = state["quasong_sent"]
                 send = [(tag, text) for tag, text in current.items() if sent.get(tag) != text]
-                with st.chat_message("assistant", avatar=LOGO_URI):
+                head.markdown(_brand("thinking", "Thinking about your question…"), unsafe_allow_html=True)
+
+                def lookup(line: str) -> None:
+                    status.write(line)
+                    head.markdown(_brand("searching", line), unsafe_allow_html=True)
+
+                with st.chat_message("assistant", avatar=face_uri("thinking")):
                     with st.status("Quasong is warming up the oven… 🔥", expanded=True) as status:
                         try:
                             answer = ask(Anthropic(), TavilyClient(), state["quasong_api"], question,
-                                         send, mood, on_event=status.write)
+                                         send, mood, on_event=lookup)
                         except Exception as exc:
                             status.update(label="Quasong dropped the tray 🫠", state="error")
                             st.error(f"{type(exc).__name__}: {exc}")
+                            state["quasong_status"] = {"kind": "error",
+                                                       "text": "I dropped the tray on that one. Try again?"}
+                            head.markdown(_brand("error", "I dropped the tray on that one. Try again?"),
+                                          unsafe_allow_html=True)
                             return
                         status.update(label="Fresh out of the oven 🥐", state="complete", expanded=False)
+                n = len(answer["searches"])
+                state["quasong_status"] = {
+                    "kind": "celebrate",
+                    "text": f"Answered in {answer['seconds']}s" + (f" with {n} live lookups" if n else "") + ".",
+                }
             state["quasong_sent"] = current
             chat.append({"role": "user", "text": question})
             chat.append({"role": "assistant", **answer})

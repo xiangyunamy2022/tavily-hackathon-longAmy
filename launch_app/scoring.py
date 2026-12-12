@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal, ROUND_CEILING
+
 CRITERIA = {
     "demand": "Foot traffic and customer fit",
     "competition": "Room in the market (5 = little direct competition)",
@@ -24,8 +26,10 @@ def weighted_total(scores: dict, weights: dict) -> float:
 
 
 def rank(candidates: list[dict], weights: dict | None = None) -> list[dict]:
-    """Return candidates with a `total`, best first. Ties keep their input order."""
+    """Rank best first, preserving ties. All-zero weights have no winner."""
     weights = weights or DEFAULT_WEIGHTS
+    if not any(weights.get(c, 0) for c in CRITERIA):
+        return []
     scored = [{**c, "total": weighted_total(c["scores"], weights)} for c in candidates]
     return sorted(scored, key=lambda c: c["total"], reverse=True)
 
@@ -41,9 +45,17 @@ def budget_totals(lines: list[dict]) -> dict:
 
 def payback(investment: float, customers_per_day: float, spend: float, days_per_month: float,
             cost_of_goods_pct: float, monthly_costs: float) -> dict:
-    """Simple payback: months of profit needed to earn back the start-up investment."""
-    revenue = customers_per_day * spend * days_per_month
-    profit = revenue * (1 - cost_of_goods_pct / 100) - monthly_costs
-    months = investment / profit if profit > 0 and investment > 0 else None
-    return {"revenue": revenue, "profit": profit, "months": months,
-            "visits": customers_per_day * days_per_month}
+    """Operating break-even and simple payback. Zero fixed costs mean missing data."""
+    visits = customers_per_day * days_per_month
+    # Decimal avoids rounding an exact whole-customer threshold up by one.
+    daily_sales = Decimal(str(spend)) * Decimal(str(days_per_month))
+    margin = daily_sales * (100 - Decimal(str(cost_of_goods_pct))) / 100
+    costs = Decimal(str(monthly_costs))
+    customers = Decimal(str(customers_per_day))
+    profit = float(customers * margin - costs) if costs > 0 else None
+    target = None
+    if costs > 0 and margin > 0:
+        target = int((costs / margin).to_integral_value(rounding=ROUND_CEILING))
+    months = investment / profit if profit is not None and profit > 0 and investment > 0 else None
+    return {"revenue": float(customers * daily_sales), "profit": profit, "months": months,
+            "visits": visits, "break_even_per_day": target}

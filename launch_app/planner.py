@@ -236,6 +236,11 @@ RESULT_SCHEMAS = {
                 "type": "string",
                 "description": "The owner's concept if it fits, otherwise a better one.",
             },
+            "suggested_use_case": {
+                "type": "string",
+                "enum": list(USE_CASES),
+                "description": "Which of the listed use cases fits these customers best.",
+            },
             "summary": _SUMMARY,
         },
         "required": [
@@ -246,6 +251,7 @@ RESULT_SCHEMAS = {
             "competitor_gaps",
             "concept_fit",
             "suggested_concept",
+            "suggested_use_case",
             "summary",
         ],
     },
@@ -277,6 +283,8 @@ Business: {business}
 Use case: {concept}
 What the owner wants it to achieve: {goal}
 City: {city}
+The owner's own priorities and constraints (respect these when scoring and advising):
+{preferences}
 
 Use tavily_search and tavily_extract to gather current evidence, then call submit_result once.
 
@@ -332,7 +340,9 @@ STEP_TASKS = {
         "\n\nAlso fill `budget`, so the owner can see how much to invest and how long it "
         "takes to earn it back. One-time lines: build-out, equipment, permits and fees, "
         "opening stock, lease deposit. Monthly lines: rent (a space of about 1,200 square "
-        "feet at the rents listed in {neighborhood}), staff, supplies and utilities. Give "
+        "feet at the rents listed in {neighborhood}), staff, utilities and other fixed "
+        "expenses only. Exclude recurring ingredients, food, packaging and other costs "
+        "of goods sold because the app deducts those as a percentage of sales. Give "
         "each line a low and a high dollar amount from a page you retrieved: local listings "
         "for rent, official pages for fees, published café or coffee-shop start-up cost "
         "guides for build-out, equipment and staffing. Say in `basis` how you got the "
@@ -427,7 +437,20 @@ def _clean(step: str, result: dict, seen: set[str] | None = None) -> dict:
                 check_sources(value)
 
     if step == "checklist":
-        budget = result.get("budget") if isinstance(result.get("budget"), dict) else {}
+        budget = result.get("budget")
+        if isinstance(budget, str):  # the model sometimes sends the nested object as JSON text
+            try:
+                budget = json.loads(budget)
+            except ValueError:
+                budget = {}
+        if not isinstance(budget, dict):
+            budget = {}
+        if isinstance(budget.get("lines"), str):
+            try:
+                budget["lines"] = json.loads(budget["lines"])
+            except ValueError:
+                budget["lines"] = []
+        budget["lines"] = [line for line in budget.get("lines") or [] if isinstance(line, dict)]
         budget["lines"] = [
             line for line in budget.get("lines", [])
             if isinstance(line.get("low"), (int, float)) and isinstance(line.get("high"), (int, float))
@@ -437,6 +460,19 @@ def _clean(step: str, result: dict, seen: set[str] | None = None) -> dict:
             budget["average_spend"] = 0
         result["budget"] = budget
     check_sources(result)
+    if step == "checklist":  # an amount only counts if its source is a page Tavily returned
+        budget = result["budget"]
+        lines = []
+        for line in budget["lines"]:
+            if not line.get("source"):
+                continue
+            low, high = max(0, line["low"]), max(0, line["high"])
+            line["low"], line["high"] = min(low, high), max(low, high)
+            lines.append(line)
+        budget["lines"] = lines
+        budget["average_spend_source"] = real(budget.get("average_spend_source") or "")
+        if not budget["average_spend_source"]:
+            budget["average_spend"] = 0
     if step == "customer" and not isinstance(result["concept_fit"], dict):
         result["concept_fit"] = {"score": 3, "reason": "No evidence found."}
     return result
@@ -461,6 +497,7 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
         "neighborhoods": ", ".join(inputs.get("neighborhoods", [])),
         "neighborhood": inputs.get("neighborhood", ""),
         "profile": inputs.get("profile") or "(no profile yet; infer from the concept)",
+        "preferences": inputs.get("preferences") or "None given.",
     }
     system = SYSTEM.format(
         today=time.strftime("%Y-%m-%d"),
@@ -477,6 +514,7 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
     messages: list = [{"role": "user", "content": STEP_TASKS[step].format(**fields)}]
     log: list = []
     seen: set[str] = set()  # every URL Tavily returned; the only ones that may be cited
+    retried = False  # one chance to resubmit an incomplete result
 
     for turn in range(MAX_TURNS):
         last = turn == MAX_TURNS - 1
@@ -492,16 +530,28 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
             )
         response = client.messages.create(
             model=MODEL,
-            max_tokens=8000,
+            max_tokens=16000,  # the checklist with its budget is long; 8000 cut it off
             system=system,
             messages=messages,
             tools=[submit] if last else RESEARCH_TOOLS + [submit],
         )
         messages.append({"role": "assistant", "content": response.content})
         tool_uses = [b for b in response.content if b.type == "tool_use"]
+        resubmit = False
 
         for block in tool_uses:
             if block.name == "submit_result":
+                missing = [k for k in RESULT_SCHEMAS[step]["required"] if k not in block.input]
+                if missing and not retried and not last:  # cut off or incomplete: ask once more
+                    retried = resubmit = True
+                    messages.append({"role": "user", "content": [
+                        {"type": "tool_result", "tool_use_id": b.id, "is_error": True,
+                         "content": (f"Missing required fields: {', '.join(missing)}. Call "
+                                     "submit_result again with every field, keeping it concise.")
+                         if b.id == block.id else "Skipped: resubmit the result first."}
+                        for b in tool_uses
+                    ]})
+                    break
                 result = _clean(step, dict(block.input), seen)
                 result["meta"] = {
                     "step": step,
@@ -511,6 +561,8 @@ def run_step(step: str, inputs: dict, on_event: Callable[[str], None] | None = N
                     "generated_at": time.strftime("%Y-%m-%d %H:%M"),
                 }
                 return result
+        if resubmit:  # asked Claude to send the full result again
+            continue
 
         if not tool_uses:  # Claude answered in prose; ask for the structured result
             messages.append({"role": "user", "content": "Now call submit_result."})

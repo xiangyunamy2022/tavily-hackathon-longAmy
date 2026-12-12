@@ -1,0 +1,304 @@
+{
+  "candidates": [
+    {
+      "name": "West Seattle Junction",
+      "lat": 47.5622,
+      "lon": -122.3869,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Like Ballard's Sunday market, the Junction has a year-round Sunday farmers market (10am\u20132pm) that the market describes as a ritual where neighbors and friends connect, with families in tow.",
+          "source": "https://seattlefarmersmarkets.org/wsfm",
+          "evidence": true
+        },
+        "competition": {
+          "score": 3,
+          "reason": "Reviews of Hotwire Coffeehouse, a community-minded Junction caf\u00e9, say seating can be limited at peak hours, which leaves a gap for a room-to-sit caf\u00e9.",
+          "source": "https://www.novacircle.com/spots/north-america/united-states/washington/seattle/seattle-wa/hotwire-coffeehouse-fbd30b",
+          "evidence": true
+        },
+        "cost": {
+          "score": 2,
+          "reason": "A 1,400 sq ft corner retail space in the Alaska Junction is asking $45 per sq ft per year, which is high.",
+          "source": "https://www.loopnet.com/Listing/4448-California-Ave-SW-Seattle-WA/37149241",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "The same Alaska Junction listing says eating and drinking businesses are encouraged and lists a hood shaft, with space delivering in Q4 2026.",
+          "source": "https://www.loopnet.com/Listing/4448-California-Ave-SW-Seattle-WA/37149241",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Lake City",
+      "lat": 47.7185,
+      "lon": -122.295,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Like Ballard, Lake City has a strong neighborhood-gathering habit, but its community center, a hub that brought people of all ages and cultures together, burned in 2023 and rebuilding only starts in December 2026.",
+          "source": "https://engageseattleparks.com/lake-city-community-center-redevelopment",
+          "evidence": true
+        },
+        "competition": {
+          "score": 3,
+          "reason": "Kaffeeklatsch, a German bakery-caf\u00e9 with spacious seating, is rated 4.5 from 898 Google reviews and is involved in the local community, so it is the one clear direct rival.",
+          "source": "https://wanderlog.com/place/details/1241974/kaffeeklatsch-seattle",
+          "evidence": true
+        },
+        "cost": {
+          "score": 4,
+          "reason": "Six Lake City retail spaces listed for lease average about $21 per sq ft, well under the roughly $30 average listed for West Seattle.",
+          "source": "https://www.loopnet.com/search/retail-space/lake-city-seattle-wa/for-lease",
+          "evidence": true
+        },
+        "feasibility": {
+          "score": 4,
+          "reason": "A newly remodeled Lake City Way building has three small retail units (721 to 1,547 sq ft) available, with parking and a shaft noted on the flyer.",
+          "source": "https://cbaimage.commercialmls.com/content/upload/photos/pdf/FL/67a64c0ffba6874d64caae16_flyer_wa_seattle_city_north_retail.pdf",
+          "evidence": true
+        }
+      }
+    },
+    {
+      "name": "Hillman City",
+      "lat": 47.5457,
+      "lon": -122.2842,
+      "scores": {
+        "demand": {
+          "score": 4,
+          "reason": "Like Columbia City next door and Ballard's festivals, Hillman City turns out for its free annual \"What's Good\" block party that brings families, neighbors, businesses and artists together.",
+          "source": "https://everout.com/seattle/articles/annual-events-to-check-out-in-columbia-city-and-hillman-city/c6564",
+          "evidence": true
+        },
+        "competition": {
+          "score": 4,
+          "reason": "Yelp reports that Tin Umbrella Coffee, a small neighborhood coffee shop and roaster at 5600 Rainier Ave S, has closed, which thins the local caf\u00e9 field.",
+          "source": "https://www.yelp.com/biz/tin-umbrella-coffee-seattle",
+          "evidence": true
+        },
+        "cost": {
+          "score": 3,
+          "reason": "No evidence found. I found no current asking rent for a Hillman City storefront.",
+          "source": "",
+          "evidence": false
+        },
+        "feasibility": {
+          "score": 3,
+          "reason": "A renovated 2,520 sq ft commercial space at 5601 Rainier Ave S is available now, but it is on the second floor, which is weaker for a walk-in caf\u00e9.",
+          "source": "https://www.cityfeet.com/cont/listing/5601-rainier-ave-s-seattle-wa-98118/cs39216648",
+          "evidence": true
+        }
+      }
+    }
+  ],
+  "centralize": [
+    "One central bakery kitchen for breads, pastries and sweets, so each caf\u00e9 can stay a small, seating-heavy room instead of needing a full production kitchen.",
+    "Pooled ordering of coffee, milk, flour, butter and eggs across all sites, to get better prices and steadier supply.",
+    "One shared event calendar, booking system and loyalty program, while each site picks its own local events (market-day hours, poetry or art nights, neighbor meetups).",
+    "Shared bookkeeping, payroll, scheduling and staff training, which matters with Seattle's $21.30 minimum wage in 2026 and $22.14 in 2027.",
+    "Shared permit and lease know-how: favor spaces that were already restaurants, because a change of use needs a building permit and a conditional use approval can take 5\u20137 months."
+  ],
+  "supplier_notes": [
+    {
+      "text": "Arabica coffee futures are lower than a year ago but still historically high. The record was $4.38 per pound in late 2025, and the Q3 2026 close was about $2.91. Sugar futures rose about 17% over the first three quarters of 2026.",
+      "source": "https://finance.yahoo.com/markets/commodities/articles/where-soft-commodity-prices-heading-183020251.html"
+    },
+    {
+      "text": "US average baking staples in September 2026 (federal data): eggs $2.27 a dozen (down 34.9% in a year), butter $3.96 a pound (down 17.3%), flour $0.55 a pound (down 3.2%), sugar $1.02 a pound (down 2.2%), whole milk $4.11 a gallon (down 0.6%). These are national averages, not Seattle prices.",
+      "source": "https://www.pastrywiz.com/baking-cost-index"
+    },
+    {
+      "text": "USDA expects retail egg prices to fall 29.3% for 2026 as bird-flu losses recover. Butter and eggs look like the easiest bakery costs to budget this winter.",
+      "source": "https://grocerychop.com/blog/holiday-baking-on-a-budget-2026"
+    },
+    {
+      "text": "Labor is the bigger cost pressure. Seattle's minimum wage is $21.30 in 2026 and is set to rise to $22.14 in 2027, and local restaurants report that labor costs are squeezing them.",
+      "source": "https://minimumwage.com/2026/10/seattles-22-minimum-wage-adds-to-restaurant-struggles"
+    }
+  ],
+  "summary": "Three neighborhoods look like good next sites: West Seattle Junction, Lake City and Hillman City. West Seattle has the closest match to Ballard: a year-round Sunday market and a community caf\u00e9 whose seating is limited at peak times. It also has the highest rent, at $45 per sq ft for a corner space. Lake City is cheaper, at about $21 per sq ft on average, and its community center burned down and is only now being rebuilt, but Kaffeeklatsch is a strong, well-liked rival. Hillman City has an annual block party and reports that Tin Umbrella Coffee has closed, which suggests thinner competition. I found no rent figure there, though, and the closure may also mean a caf\u00e9 is hard to run in that area. Coffee is still expensive, while eggs and butter are cheaper than a year ago. Seattle's rising minimum wage is the larger cost pressure, so central baking and pooled ordering are worth setting up early.",
+  "meta": {
+    "step": "expand",
+    "inputs": {
+      "business": "Caf\u00e9 and bakery",
+      "concept": "Community social caf\u00e9",
+      "city": "Seattle, WA",
+      "neighborhoods": [
+        "Capitol Hill",
+        "Ballard",
+        "Columbia City"
+      ],
+      "neighborhood": "Ballard",
+      "profile": "The evidence supports your idea in all three areas. Reviews in Capitol Hill, Ballard and Columbia City often say caf\u00e9s are small, full or short on seating. Neighbors already turn out for farmers markets, festivals and community meetings. Capitol Hill has the densest customer base (renters, college, light rail) and the clearest sign of demand for in-person connection. Columbia City has strong community spirit but already has The Station as a community caf\u00e9. This stage did not check rent, zoning or storefront availability, so those still need research.\nCustomer: Capitol Hill: apartment renters, Seattle Central College students and staff, and nightlife and arts crowds who want daytime places to meet face to face.\nCustomer: Ballard: families, long-time residents and dog-walkers who already gather around the Sunday farmers market and Ballard Alliance festivals.\nCustomer: Columbia City: a mixed-income, multicultural group of neighbors, light-rail commuters and young families who use the farmers market, night market and community center.\nCustomer: Remote workers and freelancers in all three areas who want a social place, not just a desk.\nThe Hill renter who wants to meet people offline: A twenty- or thirty-something living in a dense Capitol Hill apartment building, near light rail and the Broadway area. Wants: A caf\u00e9 where the seating is meant for talking, with tables for groups, no pressure to leave and some regular events.\nThe Ballard market-day family: Parents, grandparents and dog owners who live near downtown Ballard and make Sunday farmers market visits a routine. Wants: A bakery with indoor room to sit and warm up after the market, with space for strollers and groups of friends.\nThe Columbia City neighbor and commuter: A South Seattle resident or light-rail commuter, from a very diverse area, who values local and welcoming places. Wants: An affordable, inclusive room with seating for friends and family, and events that reflect the neighborhood's cultures.\nGap competitors leave: Capitol Hill: reviewers of a bookstore caf\u00e9 say there is never anywhere to sit, with tiny two-person tables that are often full on weekends.\nGap competitors leave: Capitol Hill: at a laptop-friendly caf\u00e9, a reviewer found it packed and hard to find a seat because many people come to work.\nGap competitors leave: Capitol Hill: Overcast's 15th Ave counter is described as tiny with minimal seating, closes early and is closed Sundays.\nGap competitors leave: Ballard: one reviewer of Anchored Ship says staff would not let a group sit inside during pouring rain on a farmers market day because it could get too busy.\nGap competitors leave: Ballard: a popular biscuit and coffee spot is praised but has limited seating, and one reviewer noted no indoor seating at the time.\nGap competitors leave: Columbia City: the bakery is small, with a bar of stools and a couple of tables outside, and open only Wednesday to Saturday, 8am to 3pm.\nGap competitors leave: Columbia City: The Station is already a well-reviewed community caf\u00e9 with poetry slams and a flyer wall, so a new owner would need a clear difference from it.\nBest concept: Keep the community social caf\u00e9 and bakery, but build it around room to sit: big shared tables, group seating, a no-laptop or laptop-light weekend, and a regular calendar (neighbor meetups, market-day hours, local art or poetry nights). In Ballard, open on Sundays near the market. In Columbia City, partner with the market and community center and stand apart from The Station. (fit 4/5)"
+    },
+    "model": "claude-sonnet-5-5",
+    "searches": [
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "West Seattle Junction Sunday farmers market community caf\u00e9s"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Beacon Hill Seattle caf\u00e9 community gathering space neighbors"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Greenwood Seattle caf\u00e9 bakery neighborhood community events"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle coffee prices 2026 caf\u00e9s cost butter flour eggs bakery",
+          "time_range": "month"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle neighborhood commercial zoning restaurant caf\u00e9 permit change of use",
+          "include_domains": [
+            "seattle.gov",
+            "kingcounty.gov",
+            "wa.gov"
+          ]
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "West Seattle Junction coffee shop review \"no seating\" OR \"hard to find a seat\" OR \"crowded\""
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Lake City Seattle community gathering place caf\u00e9 few places neighborhood"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Hillman City Seattle caf\u00e9 community gathering neighbors"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle retail restaurant space for lease West Seattle Junction California Ave per square foot"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Fremont Seattle Sunday market cafe small seating reviews bakery"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Lake City Way Seattle retail space for lease per SF"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Rainier Ave S Hillman City retail space for lease restaurant"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Kaffeeklatsch Lake City Seattle reviews seating"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Hillman City coffee shop reviews small seating Tin Umbrella"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "arabica coffee futures prices December 2026 cafe costs",
+          "time_range": "month"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Tin Umbrella Coffee Hillman City closed closing"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle Neighborhood Commercial zone eating and drinking establishments permitted use Land Use Code",
+          "include_domains": [
+            "seattle.gov",
+            "kingcounty.gov",
+            "wa.gov"
+          ]
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "West Seattle Junction coffee shops crowded seating limited review Hotwire OR \"Cafe Ladro\" OR \"Top Pot\""
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Lake City neighborhood residents want more places to gather caf\u00e9 community hub"
+        }
+      },
+      {
+        "tool": "tavily_extract",
+        "input": {
+          "urls": [
+            "https://www.facebook.com/groups/PinehurstSeattle/posts/10163254063921899",
+            "https://www.yelp.com/biz/tin-umbrella-coffee-seattle",
+            "https://cbaimage.commercialmls.com/content/upload/photos/pdf/FL/6718275124e3cb37cd67404d_5611_rainier_ave_s_lease_flyer.pdf",
+            "https://www.cityfeet.com/cont/lake-city-seattle-wa/retail-space-for-lease"
+          ]
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "5800 Rainier Ave S OR 5700 Rainier Ave S Seattle 98118 retail for lease"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Pinehurst Lake City Way new cafe feedback comfy seating third space"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Lake City Way NE retail lease zoning NC3 Seattle 12500 Lake City Way"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Seattle cafes bakeries 2026 costs minimum wage dairy milk prices small business",
+          "time_range": "year"
+        }
+      }
+    ],
+    "generated_at": "2026-12-12 11:41"
+  }
+}

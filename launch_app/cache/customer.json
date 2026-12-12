@@ -1,117 +1,115 @@
 {
   "customers": [
-    "Renters and newcomers on Capitol Hill who want to meet neighbors in person, plus Seattle Central College students and staff.",
-    "Ballard families and market-goers who already turn out for the Sunday farmers market, ArtWalk and seasonal festivals.",
-    "Columbia City neighbors of many ages and backgrounds who come to Beatwalk, the Night Market and local poetry and music nights.",
-    "Local volunteers and club organizers who need a place to hold small meetings, such as community councils, business associations and neighborhood groups."
+    "Capitol Hill: students, staff and neighbors around Seattle Central College and the light rail station who want a table and a real conversation.",
+    "Ballard: weekend market-goers and long-time residents who already turn out for street events and want a regular indoor spot.",
+    "Columbia City: South End neighbors, families and arts-minded locals who lost a popular gathering caf\u00e9 in November 2026.",
+    "Event-minded newcomers and creatives who come for workshops, open mics, potlucks and club-style meetups."
   ],
   "personas": [
     {
-      "label": "The Capitol Hill newcomer",
-      "who": "A renter or young professional in a dense apartment area who wants to know the people living nearby.",
-      "wants": "A caf\u00e9 with plenty of seats, a relaxed feel for staying a couple of hours, and low-pressure ways to meet neighbors, like a monthly social hour.",
-      "gathers_now": "Capitol Hill Community Council meetings and monthly happy hours, the Capitol Hill Library, Cal Anderson Park, and Broadway caf\u00e9s.",
-      "reach": "Post events in the CHS Capitol Hill news community listings, partner with the Capitol Hill Community Council, and offer a room for its meetings.",
-      "source": "https://www.capitolhillseattle.com/2026/04/capitol-hill-community-post-help-shape-the-capitol-hill-community-council"
+      "label": "The screen-tired Hill regular",
+      "who": "A Capitol Hill renter or student who works or studies in caf\u00e9s all week and wants weekends to feel more human.",
+      "wants": "Tables free of laptops, a place where strangers become familiar faces, and low-cost events like workshops or art nights.",
+      "gathers_now": "Caf\u00e9s that restrict laptops on weekends, Cal Anderson Park and Broadway-area spots near Seattle Central.",
+      "reach": "Post flyers in the caf\u00e9 and at Seattle Central, partner with the Capitol Hill Community Council, run weekend no-laptop hours, and list events on Capitol Hill news calendars.",
+      "source": "https://secretseattle.co/seattle-cafes-weekend-laptop-wifi-bans"
     },
     {
-      "label": "The Ballard market-day family",
-      "who": "Parents, dog owners and longtime residents who come out in large numbers for free neighborhood events and weekly markets.",
-      "wants": "A warm indoor spot with seating for a group, close to the market and Ballard Avenue, where kids and friends can sit and talk after events.",
-      "gathers_now": "Ballard Farmers Market on Sundays, Ballard HolidayFest, monthly Ballard ArtWalk, and Ballard Alliance events.",
-      "reach": "Partner with the Ballard Alliance on events, join ArtWalk as a venue, and keep a table or pastry stall at Sunday market.",
-      "source": "https://www.facebook.com/visitballard"
+      "label": "The Ballard market-and-potluck neighbor",
+      "who": "A Ballard resident, often with family, who already shows up for street markets, holiday fests and neighbor potlucks.",
+      "wants": "A year-round indoor room near Ballard Ave where the Sunday market crowd and neighbors can sit, eat and keep talking.",
+      "gathers_now": "Ballard Farmers Market on Sundays, Ballard Alliance holiday and summer events, and neighbor potlucks listed in My Ballard.",
+      "reach": "Open for the Sunday market rush, list events with My Ballard's weekly calendar, and join Ballard Alliance events.",
+      "source": "https://www.myballard.com/2026/08/17/this-week-in-ballard-events-from-aug-17-23"
     },
     {
-      "label": "The Columbia City neighbor",
-      "who": "A South End resident, from teenagers to elders, who is part of a close-knit and diverse community and shows up for local music and markets.",
-      "wants": "A welcoming, affordable hangout with seating, a community board, and room for local music, poems and neighbor meetups, not just a quick takeout counter.",
-      "gathers_now": "Columbia City Night Market, Beatwalk block parties, the farmers market, the library and local community centers.",
-      "reach": "Join the Columbia City Business Association, take a booth at the Night Market, and host an after-event open mic or coffee hour.",
-      "source": "https://www.peacepeloton.com/vendors"
+      "label": "The South End neighbor missing their caf\u00e9",
+      "who": "A Columbia City resident, often a parent or local-arts supporter, who lost a community caf\u00e9 and wants it replaced.",
+      "wants": "Comfortable seating, a community flyer wall, poetry or music nights, and prices that suit a mixed-income neighborhood.",
+      "gathers_now": "The Wednesday farmers market on S Edmunds, Columbia Park picnics, and arts spaces near the park.",
+      "reach": "Partner with the Columbia City Business Association and farmers market, and sponsor second-Saturday market days and music nights.",
+      "source": "https://seattlefarmersmarkets.org/ccfm"
     }
   ],
   "community_signals": [
     {
-      "text": "The Capitol Hill Community Council restarted in September 2024 as an all-volunteer group. It holds monthly First Thursday Happy Hours and regular meetings, and it is recruiting board members.",
-      "source": "https://www.capitolhillseattle.com/2026/04/capitol-hill-community-post-help-shape-the-capitol-hill-community-council"
+      "text": "Capitol Hill Community Council is restarting. It usually meets the 4th Wednesday at 6:30pm at Seattle Central College and invites residents, students and employees.",
+      "source": "https://capitolhillcommunitycouncil.com/about"
     },
     {
-      "text": "The Ballard Alliance lists places in Ballard where community groups can hold meetings. One is a free community room at a corner coffee shop that fits only up to eight people, which suggests small groups have few places to meet.",
-      "source": "https://ballardalliance.com/resources/residents/meeting-event-spaces"
+      "text": "The revived Capitol Hill Community Council's first meeting drew 80 people to the library, and a later ideas festival drew a similar crowd, which shows neighbors want to meet in person.",
+      "source": "https://www.capitolhillseattle.com/tag/community-council"
     },
     {
-      "text": "Ballard has an active set of community groups, including the Ballard Alliance and the Ballard District Council.",
-      "source": "https://www.myballard.com/neighborhood"
+      "text": "Ballard Solidarity hosted a community potluck for neighbors to share food and meet each other, listed in a My Ballard weekly events roundup.",
+      "source": "https://www.myballard.com/2026/08/17/this-week-in-ballard-events-from-aug-17-23"
     },
     {
-      "text": "The Columbia City Business Association lists many local partners. They include the branch library, community center, Rainier Valley Rotary, Hillman City Neighborhood Association and Rainier Valley Greenways, so organized neighbor groups are already there.",
-      "source": "https://columbiacityseattle.com/organizations"
+      "text": "The Ballard Alliance runs free community events such as the HolidayFest & Market on Dec. 5, 2026, with live music, a fire pit and an outdoor market.",
+      "source": "https://www.evntally.com/events/ballard-holidayfest-market-2026-seattle-2d5f47"
     },
     {
-      "text": "Columbia City Night Market runs every third Saturday, 6 to 10 PM. It describes hundreds gathering to shop, eat and connect with neighbors.",
-      "source": "https://www.peacepeloton.com/vendors"
+      "text": "The Columbia City Business Association lists a farmers market on Wednesdays 3-7pm May to October, plus second Saturdays November to April.",
+      "source": "https://columbiacityseattle.com"
     }
   ],
   "traffic_drivers": [
     {
-      "text": "Capitol Hill Station serves more than 21,000 people living within half a mile. It also serves Seattle Central College, where 8,000 to 10,000 students, faculty and workers arrive on a typical day.",
+      "text": "Capitol Hill: the light rail station serves 21,000+ people living within a half-mile and Seattle Central College, where 8,000-10,000 students, faculty and workers arrive on a typical day.",
       "source": "https://www.seattletimes.com/seattle-news/transportation/see-inside-capitol-hills-long-awaited-light-rail-station"
     },
     {
-      "text": "Ballard Music & Seafoodfest draws more than 75,000 attendees a year, and the Ballard Alliance runs year-round community events.",
-      "source": "http://www.ballardalliance.com"
+      "text": "Capitol Hill: a Sunday year-round farmers market near Seattle Central and Cal Anderson Park, plus a summer Tuesday market.",
+      "source": "https://www.seattleschild.com/best-seattle-area-farmers-markets-for-a-family-excursion"
     },
     {
-      "text": "Ballard Farmers Market runs every Sunday, 9 AM to 2 PM, rain or shine, on Ballard Avenue NW and 22nd Ave NW. It also hosts special events such as parades and holiday activations.",
-      "source": "https://www.visitballard.com/ballard-farmers-market"
+      "text": "Ballard: the Sunday year-round farmers market is reported to draw 10,000 to 20,000 visitors a week (a travel site's estimate, not an official count).",
+      "source": "https://explorewashingtonstate.com/farmers-markets/ballard-farmers-market"
     },
     {
-      "text": "Hundreds of neighbors came to the free Ballard HolidayFest & Market last weekend.",
-      "source": "https://www.facebook.com/visitballard"
+      "text": "Ballard: the Ballard Alliance produces Seafoodfest, Art Walk, Wine Walk and holiday events that bring residents and visitors to the neighborhood.",
+      "source": "https://ballardalliance.com?p=388"
     },
     {
-      "text": "Columbia City has Beatwalk free block-party concerts on second Sundays, June to September, a short walk from the light rail station. The Night Market runs year-round on third Saturdays.",
-      "source": "https://everout.com/seattle/articles/annual-events-to-check-out-in-columbia-city-and-hillman-city/c6564"
+      "text": "Columbia City: a Wednesday evening farmers market on S Edmunds St, near the light rail station, with SNAP match programs for South Seattle residents.",
+      "source": "https://seattlefarmersmarkets.org/ccfm"
     },
     {
-      "text": "Columbia City Farmers Market runs Wednesdays 3-7pm from May to October and second Saturdays 10am-2pm from November to April.",
-      "source": "https://columbiacityseattle.com"
-    },
-    {
-      "text": "Link light rail runs through Rainier Valley and stops at Columbia City, so the neighborhood is easy to reach without a car.",
-      "source": "https://www.seattleknow.com/2026/rainier-valley-neighborhood-seattle"
+      "text": "Columbia City foot traffic is a risk: the Business Association counted at least four vacant spots on Rainier Ave S in mid-November, and afternoon parking was among the priciest in Seattle in late 2025.",
+      "source": "https://southseattleemerald.org/news/2026/12/01/whats-next-for-columbia-city-small-businesses-as-some-storefronts-sit-empty"
     }
   ],
   "competitor_gaps": [
     {
-      "text": "Ballard Coffee Co. reviewers say there is nowhere to sit down and camp out inside, only a small deck and a few outdoor spots, so it works for takeaway but not for a long chat.",
-      "source": "https://www.postcard.inc/places/ballard-coffee-co-seattle"
+      "text": "Little Oddfellows on Capitol Hill: reviewers say seating is limited and crowded on weekends, with many tiny two-person tables, spotty Wi-Fi, and only one or two seats left at busy times.",
+      "source": "https://www.postcard.inc/places/little-oddfellows-seattle--EdzV5Oay8g"
     },
     {
-      "text": "A Seattle coffee-shop guide says in Capitol Hill it is easy to mistake a famous caf\u00e9 in a lively area for a reliable place to stay for two hours, so room to linger is not guaranteed.",
-      "source": "https://www.seattleknow.com/2026/seattle-coffee-shops-to-sit-and-stay"
+      "text": "Two Capitol Hill caf\u00e9s ban laptops or Wi-Fi on weekends so tables go to people who want to talk. That shows regular caf\u00e9s are crowded by people working alone.",
+      "source": "https://secretseattle.co/seattle-cafes-weekend-laptop-wifi-bans"
     },
     {
-      "text": "Reviews of Columbia City Bakery describe it as small, with a few stools at a bar and a couple of tables outside. One reviewer notes it fills up with a mom-and-toddler group, so there is little room for a larger group to sit and talk.",
-      "source": "https://www.tripadvisor.com/Restaurant_Review-g60878-d811607-Reviews-Columbia_City_Bakery-Seattle_Washington.html"
+      "text": "A Seattle Times reader says there are few safe, welcoming, free or cheap places to hang out, because almost everything costs money to enter.",
+      "source": "https://www.seattletimes.com/life/culture/where-to-find-community-in-seattle-readers-share-their-third-places"
     },
     {
-      "text": "Reviews of Ballard Coffee Works mention a noisy atmosphere and long waits at busy times as common complaints.",
-      "source": "https://foodeist.com/place/ballard-coffee-works"
+      "text": "Columbia City just lost The Station, described as a popular coffee shop and community gathering space, in mid-November 2026. Its listing praised plenty of cushioned seating and events like poetry slams, so that gap is open now.",
+      "source": "https://southseattleemerald.org/news/2026/11/19/the-stations-columbia-city-coffee-shop-closes-its-doors"
     },
     {
-      "text": "The Station Columbia City already gets praise as a community caf\u00e9 with plenty of seating, poetry slams and a wall of event flyers. Newcomers in that neighborhood would need to stand out from it.",
-      "source": "https://the-station-columbia-city.restaurants-world.net"
+      "text": "A U District advocacy piece says most customers in coffee shops wear headphones even where the setup invites chatting, and rising rents threaten third places.",
+      "source": "https://www.udistrict.org/news/third-places-in-the-u-district"
     }
   ],
   "concept_fit": {
     "score": 4,
-    "reason": "Columbia City's Night Market draws hundreds of people every third Saturday, and the event page describes them gathering to shop, eat and connect with neighbors, which shows strong demand for in-person gathering.",
-    "evidence": true
+    "reason": "Two Capitol Hill caf\u00e9s ban laptops on weekends so tables go to people who want to talk, which shows real demand for in-person social space.",
+    "evidence": true,
+    "source": "https://secretseattle.co/seattle-cafes-weekend-laptop-wifi-bans"
   },
-  "suggested_concept": "Keep the community social caf\u00e9 and bakery, built around lots of seating, a few big shared tables and a small room for groups. Add a regular neighbor program, such as a weekly coffee hour, open mic or club meetups, and tie it into the local events (Night Market, Beatwalk, farmers market or ArtWalk). Columbia City looks like the best first place to check, since neighbors already turn out there and its small caf\u00e9s offer little room for groups. Ballard and Capitol Hill also show demand, but the Ballard caf\u00e9s in these reviews and the busy Capitol Hill ones are mostly built for quick stops.",
-  "summary": "The evidence supports your idea. All three neighborhoods draw large crowds to community events: Ballard has its Sunday farmers market and festivals, Columbia City has Beatwalk and the Night Market, and Capitol Hill has a light rail station, Seattle Central College and a revived community council. Reviews point to a gap in room to sit and talk: a popular Ballard caf\u00e9 has no indoor seating, and a small Columbia City bakery has just a few stools. One caution is that Columbia City already has a well-liked community caf\u00e9, The Station, so you would need your own angle. I did not look at rent or zoning in this stage, so costs and storefronts still need checking.",
+  "suggested_concept": "A neighborhood caf\u00e9 and bakery built around a big shared room: long tables, a community flyer wall, weekend laptop-free hours and low-cost recurring events like potlucks, open mics and workshops. Pair it with the local farmers market or business association. Columbia City has the clearest empty slot after The Station closed, but vacancies there show a business-risk side. Capitol Hill has the most customers and the most competition.",
+  "suggested_use_case": "Community social caf\u00e9",
+  "summary": "Your community caf\u00e9 idea fits these three neighborhoods. Capitol Hill has students, staff and many residents near the light rail station and Seattle Central, and its caf\u00e9s are already trying to free tables for conversation. Ballard shows strong turnout at markets and neighbor events, but I found no review evidence there about missing seating. Columbia City just lost a gathering caf\u00e9, which is an opening, but storefronts there are sitting empty and business is slow, so test demand carefully before you commit.",
   "meta": {
     "step": "customer",
     "inputs": {
@@ -122,82 +120,95 @@
         "Capitol Hill",
         "Ballard",
         "Columbia City"
-      ]
+      ],
+      "preferences": ""
     },
     "model": "claude-sonnet-5-5",
     "searches": [
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Capitol Hill Seattle community events neighbors gather Capitol Hill Community Council"
+          "query": "Capitol Hill Seattle community gathering space neighbors events caf\u00e9"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Ballard Seattle neighborhood community events farmers market Ballard District Council"
+          "query": "Ballard Seattle community events Farmers Market neighbors gathering places"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Columbia City Seattle community events farmers market Columbia City Business Association"
+          "query": "Columbia City Seattle community events farmers market neighborhood association"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Seattle neighborhood caf\u00e9 reviews \"place to sit\" community space lacking coffee shop Columbia City OR Ballard OR \"Capitol Hill\""
+          "query": "Seattle neighborhood cafe reviews \"space to sit\" \"talk\" community gathering lacking third places"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Columbia City Seattle coffee shop bakery reviews seating community gathering place"
+          "query": "Columbia City Seattle cafe coffee shop closing OR opening community hub"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Capitol Hill Seattle Pike/Pine Broadway light rail station Seattle Central College foot traffic"
+          "query": "Capitol Hill Seattle cafe closes OR crowded no seating reviews laptops"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Ballard coffee shop reviews crowded no seating loud hard to talk"
+          "query": "Ballard coffee shop new opening community space neighbors myballard"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Columbia City Seattle light rail station Rainier Valley residents neighborhood news"
+          "query": "Capitol Hill Community Council OR Capitol Hill Champion OR Capitol Hill Alliance events neighbors"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Capitol Hill Seattle loneliness third places cafe closing neighbors gather",
-          "include_domains": [
-            "capitolhillseattle.com",
-            "seattletimes.com",
-            "thestranger.com"
+          "query": "Columbia City Hub Rainier Valley community gathering space light rail Columbia City station neighbors"
+        }
+      },
+      {
+        "tool": "tavily_extract",
+        "input": {
+          "urls": [
+            "https://southseattleemerald.org/news/2026/11/19/the-stations-columbia-city-coffee-shop-closes-its-doors",
+            "https://www.capitolhillseattle.com/2026/09/buoyed-by-community-support-the-seattle-grind-expands-to-capitol-hill",
+            "https://secretseattle.co/seattle-cafes-weekend-laptop-wifi-bans",
+            "https://capitolhillcommunitycouncil.com/join-us"
           ]
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Ballard neighbors community gathering space shortage Ballard Alliance events 2026"
+          "query": "What's Next for Columbia City Small Businesses as Some Storefronts Sit Empty"
         }
       },
       {
         "tool": "tavily_search",
         "input": {
-          "query": "Columbia City Night Market Beatwalk turnout South Seattle Emerald community gathering space"
+          "query": "Ballard Alliance Ballard neighborhood residents workers Ballard Link light rail community events 2026"
+        }
+      },
+      {
+        "tool": "tavily_search",
+        "input": {
+          "query": "Capitol Hill station light rail Seattle Central College Cal Anderson Park events community Capitol Hill Seattle"
         }
       }
     ],
-    "generated_at": "2026-12-12 11:37"
+    "generated_at": "2026-12-12 12:27"
   }
 }

@@ -1,0 +1,106 @@
+/* Third Place: page polish on top of the theme in .streamlit/config.toml.
+   Loaded once by app.py. Colors: cream #FBF7F1, latte #F3EBDF, espresso #2A1F1A,
+   terracotta #C4532F, sage #3F7D58. */
+
+/* ---------- page frame ---------- */
+[data-testid="stMainBlockContainer"] { padding-top: 2.2rem; max-width: 1180px; }
+header[data-testid="stHeader"] { background: transparent; }
+
+/* ---------- hero ---------- */
+.tp-hero {
+  display: flex; align-items: center; gap: 1.1rem;
+  padding: 1.3rem 1.6rem; margin-bottom: .6rem;
+  background: linear-gradient(120deg, #FFFFFF 0%, #F7EEE2 100%);
+  border: 1px solid #E6DACA; border-radius: 1.1rem;
+  box-shadow: 0 1px 2px rgba(42, 31, 26, .04), 0 8px 24px rgba(42, 31, 26, .05);
+}
+.tp-hero .tp-logo {
+  flex: none; width: 56px; height: 56px; border-radius: 16px;
+  display: grid; place-items: center; font-size: 30px;
+  background: #C4532F; box-shadow: 0 6px 16px rgba(196, 83, 47, .28);
+}
+.tp-hero h1 {
+  font-family: "Fraunces", Georgia, serif; font-size: 2.1rem; line-height: 1.1;
+  margin: 0; padding: 0; color: #2A1F1A;
+}
+.tp-hero p { margin: .25rem 0 0; color: #6B5A4E; font-size: .98rem; }
+.tp-pill {
+  display: inline-block; margin: .45rem .35rem 0 0; padding: .15rem .65rem;
+  border-radius: 999px; font-size: .78rem; font-weight: 600;
+  background: #FFFFFF; border: 1px solid #E6DACA; color: #6B5A4E;
+}
+.tp-pill.live { background: #E9F2EC; border-color: #BFD9C8; color: #2F6446; }
+.tp-pill.saved { background: #FBF0DD; border-color: #EBD3A8; color: #8A5A12; }
+
+/* ---------- metro line ---------- */
+.tp-metro { display: flex; align-items: flex-start; margin: .9rem 0 .4rem; }
+.tp-metro .seg { flex: 1; height: 5px; margin-top: 17px; border-radius: 3px; background: #E3D7C7; }
+.tp-metro .seg.on { background: #C4532F; }
+.tp-metro .stop { width: 150px; text-align: center; color: #9C8B7E; }
+.tp-metro .dot {
+  width: 38px; height: 38px; margin: 0 auto; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: .95rem;
+  background: #FFFFFF; border: 3px solid #E3D7C7; color: #9C8B7E;
+}
+.tp-metro .stop.done .dot { background: #F6E1D7; border-color: #C4532F; color: #C4532F; }
+.tp-metro .stop.now .dot {
+  background: #C4532F; border-color: #C4532F; color: #FFFFFF;
+  box-shadow: 0 0 0 6px rgba(196, 83, 47, .16);
+}
+.tp-metro .name { margin-top: .45rem; font-size: .9rem; }
+.tp-metro .stop.done .name { color: #2A1F1A; }
+.tp-metro .stop.now .name { color: #2A1F1A; font-weight: 700; }
+
+/* ---------- step header ---------- */
+.tp-step { margin: .6rem 0 .9rem; }
+.tp-step .eyebrow {
+  text-transform: uppercase; letter-spacing: .09em; font-size: .74rem;
+  font-weight: 700; color: #C4532F;
+}
+.tp-step h2 {
+  font-family: "Fraunces", Georgia, serif; font-size: 1.85rem; margin: .1rem 0 .2rem;
+  padding: 0; color: #2A1F1A;
+}
+.tp-step p { margin: 0; color: #6B5A4E; font-size: 1rem; max-width: 48rem; }
+
+/* ---------- cards (containers created with key="card-...") ---------- */
+[class*="st-key-card"] {
+  background: #FFFFFF; border: 1px solid #E6DACA !important; border-radius: 1rem;
+  padding: 1rem 1.1rem 1.05rem;
+  box-shadow: 0 1px 2px rgba(42, 31, 26, .04), 0 6px 18px rgba(42, 31, 26, .05);
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+[class*="st-key-card"]:hover {
+  box-shadow: 0 2px 4px rgba(42, 31, 26, .06), 0 12px 28px rgba(42, 31, 26, .08);
+  transform: translateY(-1px);
+}
+[class*="st-key-card-top"] { border: 2px solid #C4532F !important; }
+.tp-rank {
+  display: inline-block; padding: .1rem .55rem; border-radius: 999px;
+  font-size: .75rem; font-weight: 700; background: #F3EBDF; color: #6B5A4E;
+}
+.tp-rank.top { background: #C4532F; color: #FFFFFF; }
+.tp-score { font-family: "Fraunces", Georgia, serif; font-size: 2.2rem; font-weight: 700; line-height: 1.1; color: #2A1F1A; }
+.tp-score small { font-size: 1rem; color: #9C8B7E; font-weight: 500; }
+
+/* ---------- built-in elements ---------- */
+[data-testid="stMetric"] {
+  background: #FFFFFF; border: 1px solid #E6DACA; border-radius: .9rem; padding: .8rem 1rem;
+}
+[data-testid="stExpander"] details { background: #FFFFFF; }
+[data-testid="stAlertContainer"] { border-radius: .9rem; }
+[data-testid="stProgress"] > div > div > div { border-radius: 99px; }
+[data-testid="stBaseButton-primary"] { font-weight: 600; padding-left: 1.2rem; padding-right: 1.2rem;
+  box-shadow: 0 4px 12px rgba(196, 83, 47, .22); }
+
+/* ---------- sidebar ---------- */
+[data-testid="stSidebar"] h2 {
+  font-family: "Inter", sans-serif; text-transform: uppercase; letter-spacing: .08em;
+  font-size: .78rem !important; font-weight: 700; color: #C4532F; padding-top: 1.1rem;
+}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #7A685B; }
+
+/* card headings: persona names and similar, smaller than page headings */
+[class*="st-key-card"] h4 { font-size: 1.2rem !important; line-height: 1.25; padding: 0 0 .2rem; }
+[class*="st-key-card"] [data-testid="stCheckbox"] label p { font-weight: 600; color: #C4532F; }
+.tp-hero .tp-logo svg { width: 30px; height: 30px; }
